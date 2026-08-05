@@ -233,6 +233,12 @@ estimadas y restantes). Dos decisiones:
   `ganancia / ingreso`. Es solo una sugerencia: el precio de cada línea es
   **editable en la tabla** (sin quitar y re-agregar), y un aviso rojo marca si
   queda bajo el costo del lote, pero no bloquea.
+  - **Margen vs. markup (mejora 10.35):** la pantalla muestra las dos métricas
+    lado a lado, **Margen %** (`ganancia / ingreso`, la de arriba) y
+    **Markup %** (`ganancia / costo`), por línea y en el total ponderado.
+    Motivo: son respuestas a preguntas distintas ("¿qué % del precio es
+    ganancia?" vs. "¿cuánto multipliqué el costo?") y el usuario ya
+    trabajaba con markup en otro lado, así que no alcanzaba con una sola.
 - **FIFO reconciliado con lo ya cargado:** al resolver un producto por FIFO se
   descuenta lo que ya está comprometido en las líneas actuales, así resolver
   el mismo producto dos veces no vuelve a meter lotes agotados ni pasa del

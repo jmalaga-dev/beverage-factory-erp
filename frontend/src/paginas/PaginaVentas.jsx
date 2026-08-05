@@ -254,8 +254,10 @@ function PaginaVentas() {
     const taxiLinea = l.cantidad * taxiPorBotella
     const gananciaNeta = gananciaBruta - taxiLinea
     const pct = ingreso > 0 ? (gananciaBruta / ingreso) * 100 : 0
+    const costoLinea = costo * l.cantidad
+    const pctMarkup = costoLinea > 0 ? (gananciaBruta / costoLinea) * 100 : 0
     return {
-      ...l, precio_real: precioReal, costo, sugerido, ingreso, gananciaBruta, taxiLinea, gananciaNeta, pct,
+      ...l, precio_real: precioReal, costo, sugerido, ingreso, gananciaBruta, taxiLinea, gananciaNeta, pct, pctMarkup,
       bpp: lote ? lote.botellas_por_paquete : 1,
       bajoCosto: precioReal < costo,
     }
@@ -266,7 +268,9 @@ function PaginaVentas() {
   const totBruta = filas.reduce((s, f) => s + f.gananciaBruta, 0)
   const totNeta = totBruta - taxiNum
   const gananciaFinal = hayTaxi ? totNeta : totBruta
+  // Margen: % sobre precio de venta. Markup: % sobre costo (11.x, a pedido del usuario).
   const pctPonderado = totIngreso > 0 ? (gananciaFinal / totIngreso) * 100 : 0
+  const pctMarkupPonderado = totCosto > 0 ? (gananciaFinal / totCosto) * 100 : 0
 
   return (
     <div>
@@ -344,7 +348,8 @@ function PaginaVentas() {
               <th>Precio sugerido</th>
               <th>Precio</th>
               <th>Ganancia línea</th>
-              <th>%</th>
+              <th>Margen %</th>
+              <th>Markup %</th>
               {hayTaxi && <th>Taxi</th>}
               {hayTaxi && <th>Neto</th>}
               <th></th>
@@ -370,6 +375,7 @@ function PaginaVentas() {
                 </td>
                 <td style={{ textAlign: 'right' }}>{fmtMoneda(f.gananciaBruta)}</td>
                 <td style={{ textAlign: 'right' }}>{fmtNumero(f.pct, 1)}%</td>
+                <td style={{ textAlign: 'right' }}>{fmtNumero(f.pctMarkup, 1)}%</td>
                 {hayTaxi && <td style={{ textAlign: 'right' }}>{fmtMoneda(f.taxiLinea)}</td>}
                 {hayTaxi && <td style={{ textAlign: 'right', color: f.gananciaNeta < 0 ? 'red' : undefined }}>{fmtMoneda(f.gananciaNeta)}</td>}
                 <td><button onClick={() => quitarLinea(i)}>quitar</button></td>
@@ -403,7 +409,8 @@ function PaginaVentas() {
           {hayTaxi && <div>Taxi total: {fmtMoneda(taxiNum)} Bs</div>}
           <div>
             <strong>Ganancia {hayTaxi ? 'neta' : ''}: {fmtMoneda(gananciaFinal)} Bs</strong>
-            {'  ·  '}% ganancia ponderado: <strong>{fmtNumero(pctPonderado, 1)}%</strong>
+            {'  ·  '}Margen ponderado: <strong>{fmtNumero(pctPonderado, 1)}%</strong>
+            {'  ·  '}Markup ponderado: <strong>{fmtNumero(pctMarkupPonderado, 1)}%</strong>
           </div>
         </div>
       )}

@@ -2908,3 +2908,18 @@ El color nunca va solo: siempre acompaña un texto ("hoy", "fecha pasada",
 la fecha en **hora local**, compensando el desfase de `toISOString()` —el
 mismo bug de fondo que ya se había corregido en 10.12, donde a última hora
 del día en el huso horario local ya era el día siguiente en UTC.
+
+### 10.35 Venta: mostrar también el markup (% sobre costo), no solo el margen — Sonnet
+Pedido tras revisar la pantalla de Ventas: el "% de ganancia" de 6.12
+(`ganancia / ingreso`, o sea margen sobre el precio de venta) confundía
+porque no cuadraba con la cuenta mental de "cuánto multipliqué el costo"
+(markup, `ganancia / costo`). Ambas son métricas de negocio válidas y
+responden preguntas distintas; no era un bug, sino una sola métrica donde
+convenían las dos.
+
+**Estado: implementado.** `PaginaVentas.jsx`: la columna que antes decía "%"
+se renombró a **Margen %** (queda igual, `ganancia / ingreso`) y se agregó
+**Markup %** (`ganancia / costo`) al lado, por línea y en el total
+ponderado. Verificado con un lote real en pantalla (costo 12,08, precio
+18,59 → Margen 35%, Markup 53,9%, consistente con `K = M/(1−M)`) sin
+registrar la venta (no quedó dato de prueba en la BD).
