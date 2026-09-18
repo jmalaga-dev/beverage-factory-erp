@@ -2,17 +2,7 @@ import { useState } from 'react'
 import { apiGet, apiPost } from '../api'
 import { useFechaGlobal } from '../componentes/FechaGlobal'
 import { fmtNumero, fmtMoneda } from '../formato'
-
-// Fecha de hoy en formato YYYY-MM-DD (local), para los inputs de fecha.
-function hoyISO() {
-  const d = new Date()
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-}
-function menosDias(iso, dias) {
-  const d = new Date(iso + 'T00:00:00')
-  d.setDate(d.getDate() - dias)
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-}
+import { hoyISO, menosDias } from '../fechas'
 
 const ETIQUETA_BASE = { botellas: 'Botellas', paquetes: 'Paquetes equivalentes' }
 

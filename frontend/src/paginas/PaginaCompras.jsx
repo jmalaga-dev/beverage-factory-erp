@@ -4,9 +4,9 @@ import SelectorBuscable from '../componentes/SelectorBuscable'
 import TablaFiltrable from '../componentes/TablaFiltrable'
 import InputCalculo from '../componentes/InputCalculo'
 import { useFechaGlobal } from '../componentes/FechaGlobal'
-import { fmtNumero, fmtMoneda } from '../formato'
+import { fmtBs, fmtMoneda, fmtNumero } from '../formato'
 import { evaluar } from '../calculo'
-import { textoTramos, estaPartida } from '../tramos'
+import { textoTramos, estaPartida, esCreditoTotal } from '../tramos'
 
 function PaginaCompras() {
   const { fechaParaEnviar } = useFechaGlobal()
@@ -48,6 +48,13 @@ function PaginaCompras() {
   const [lotePrecioTotal, setLotePrecioTotal] = useState('')
   const [loteProveedores, setLoteProveedores] = useState([])
   const [loteIdProveedor, setLoteIdProveedor] = useState('')
+  // Crédito y pedido pendiente de la línea que se está armando. Antes la tabla
+  // forzaba contado y recibido, así que una compra a crédito había que cargarla
+  // aparte en el formulario simple: la comodidad de la tabla se perdía justo en
+  // la compra menos cómoda.
+  const [loteACredito, setLoteACredito] = useState(false)
+  const [loteMontoPagado, setLoteMontoPagado] = useState('')
+  const [lotePendiente, setLotePendiente] = useState(false)
   const [lotePreview, setLotePreview] = useState(null)   // { asignaciones, total_fabrica, total_casa, saldo_fabrica, saldo_casa }
   const [lotePreviewError, setLotePreviewError] = useState('')
   const [loteMensaje, setLoteMensaje] = useState('')
@@ -157,7 +164,7 @@ function PaginaCompras() {
     const c = cantidadNum
     const p = precioTotalNum
     if (!c || !p || c <= 0 || Number.isNaN(c) || Number.isNaN(p)) return null
-    return (p / c).toFixed(2)
+    return p / c
   })()
 
   // Cuando cambia la materia elegida para agregar una línea a la tabla,
@@ -204,6 +211,17 @@ function PaginaCompras() {
     if (Number.isNaN(cantLinea) || Number.isNaN(precioLinea)) {
       setLoteMensaje('Revisa la cantidad y el precio: la operación no es válida'); return
     }
+    // Mismas dos validaciones que el formulario simple, para que el error salga
+    // al agregar la línea y no recién al registrar todo el lote.
+    const pagadoLinea = loteACredito ? evaluar(loteMontoPagado) : precioLinea
+    if (loteACredito) {
+      if (loteMontoPagado === '' || Number.isNaN(pagadoLinea) || pagadoLinea < 0) {
+        setLoteMensaje('Indica cuánto se paga ahora de esa línea (0 o más)'); return
+      }
+      if (pagadoLinea > precioLinea) {
+        setLoteMensaje('El monto pagado de la línea no puede superar su precio total'); return
+      }
+    }
     const materia = materias.find((m) => m.id_materia_prima === parseInt(loteMateria))
     const proveedor = loteProveedores.find((p) => p.id_proveedor === parseInt(loteIdProveedor))
     setLoteLineas([...loteLineas, {
@@ -213,14 +231,48 @@ function PaginaCompras() {
       precioTotal: precioLinea,
       id_proveedor: parseInt(loteIdProveedor),
       nombreProveedor: proveedor ? proveedor.nombre : '',
+      // null = contado (el backend paga el precio entero), igual que en el
+      // formulario simple.
+      montoPagado: loteACredito ? pagadoLinea : null,
+      pendiente: lotePendiente,
     }])
     setLoteMateria(''); setLoteCantidad(''); setLotePrecioTotal('')
     setLoteProveedores([]); setLoteIdProveedor(''); setLoteMensaje('')
+    // Crédito y pendiente NO se limpian, por el mismo motivo que "quién pagó"
+    // en la tabla de gastos: cuando vienen, vienen varias seguidas del mismo
+    // proveedor y en las mismas condiciones.
   }
   function quitarLineaLote(i) { setLoteLineas(loteLineas.filter((_, idx) => idx !== i)) }
 
-  // Suma total en vivo (para ver cuanto se esta gastando en total)
+  // Forma en que el backend espera cada linea. Un solo lugar para que la
+  // vista previa sea fiel a lo que se va a registrar (mismo criterio que la
+  // tabla de gastos).
+  function lineaLoteParaApi(l) {
+    return {
+      id_materia_prima: l.id_materia_prima,
+      cantidad: l.cantidad,
+      precio_total: l.precioTotal,
+      id_proveedor: l.id_proveedor,
+      monto_pagado: l.montoPagado,
+      recibida: !l.pendiente,
+    }
+  }
+
+  // Cuanto se paga AHORA por una linea: a credito lo indicado, si no el precio.
+  // Es lo que drena la billetera, y por lo tanto lo que suma en el reparto.
+  const pagoAhoraLinea = (l) => (l.montoPagado === null ? l.precioTotal : l.montoPagado)
+  const deudaLinea = (l) => l.precioTotal - pagoAhoraLinea(l)
+
+  // Deuda de la linea que se esta armando, para avisar antes de agregarla.
+  const faltanteLinea = n0(lotePrecioTotal) - (loteACredito ? n0(loteMontoPagado) : n0(lotePrecioTotal))
+  const nombreProveedorLoteSel = loteProveedores.find((p) => p.id_proveedor === parseInt(loteIdProveedor))?.nombre
+
+  // Sumas en vivo. Son tres numeros distintos y conviene no confundirlos: el
+  // precio total es lo que cuestan las compras, el pago es lo que sale de las
+  // billeteras hoy, y la deuda es la diferencia que queda con los proveedores.
   const loteTotalGeneral = loteLineas.reduce((s, l) => s + l.precioTotal, 0)
+  const loteTotalPagado = loteLineas.reduce((s, l) => s + pagoAhoraLinea(l), 0)
+  const loteTotalDeuda = loteTotalGeneral - loteTotalPagado
 
   // Preview en vivo: de que cuenta sale cada linea (Fabrica primero, Casa
   // despues), calculado por el backend para no duplicar la logica de saldos.
@@ -229,12 +281,7 @@ function PaginaCompras() {
       setLotePreview(null); setLotePreviewError(''); return
     }
     apiPost('/compras-lote/preview', {
-      lineas: loteLineas.map((l) => ({
-        id_materia_prima: l.id_materia_prima,
-        cantidad: l.cantidad,
-        precio_total: l.precioTotal,
-        id_proveedor: l.id_proveedor,
-      })),
+      lineas: loteLineas.map(lineaLoteParaApi),
     })
       .then((r) => { setLotePreview(r); setLotePreviewError('') })
       .catch((e) => { setLotePreview(null); setLotePreviewError(e.message) })
@@ -244,12 +291,7 @@ function PaginaCompras() {
     if (loteLineas.length === 0) { setLoteMensaje('Agrega al menos una línea'); return }
     if (lotePreviewError) { setLoteMensaje(lotePreviewError); return }
     apiPost('/compras-lote', {
-      lineas: loteLineas.map((l) => ({
-        id_materia_prima: l.id_materia_prima,
-        cantidad: l.cantidad,
-        precio_total: l.precioTotal,
-        id_proveedor: l.id_proveedor,
-      })),
+      lineas: loteLineas.map(lineaLoteParaApi),
       fecha: fechaParaEnviar,
     })
       .then((r) => {
@@ -337,7 +379,7 @@ function PaginaCompras() {
     }
     const cuenta = cuentas.find((c) => c.id_cuenta === parseInt(divIdCuenta))
     if (cuenta && divPagoAhora > cuenta.saldo) {
-      setDivMensaje(`Saldo insuficiente: la cuenta tiene ${cuenta.saldo} Bs y el pago es de ${divPagoAhora} Bs`); return
+      setDivMensaje(`Saldo insuficiente: la cuenta tiene ${fmtBs(cuenta.saldo)} y el pago es de ${fmtBs(divPagoAhora)}`); return
     }
 
     apiPost('/compras-divididas', {
@@ -392,7 +434,7 @@ function PaginaCompras() {
     // Aviso local de saldo insuficiente sobre lo que se paga AHORA
     const cuenta = cuentas.find((c) => c.id_cuenta === parseInt(idCuenta))
     if (cuenta && pagoAhora > cuenta.saldo) {
-      setMensaje(`Saldo insuficiente: la cuenta tiene ${cuenta.saldo} Bs y el pago es de ${pagoAhora} Bs`)
+      setMensaje(`Saldo insuficiente: la cuenta tiene ${fmtBs(cuenta.saldo)} y el pago es de ${fmtBs(pagoAhora)}`)
       return
     }
 
@@ -454,7 +496,7 @@ function PaginaCompras() {
           valor={idCuenta}
           onCambiar={setIdCuenta}
           obtenerId={(c) => c.id_cuenta}
-          obtenerTexto={(c) => `${c.nombre} (saldo: ${c.saldo})`}
+          obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
           placeholder="-- Cuenta --"
         />
 
@@ -493,7 +535,7 @@ function PaginaCompras() {
         </label>
         {precioUnitarioCalculado && (
           <span style={{ marginLeft: '0.4rem', color: '#557', fontSize: '0.85em' }}>
-            = {precioUnitarioCalculado} Bs por {unidadMateria || 'unidad'}{' '}
+            = {fmtBs(precioUnitarioCalculado)} por {unidadMateria || 'unidad'}{' '}
           </span>
         )}
         {origenSugerencia && (
@@ -514,7 +556,7 @@ function PaginaCompras() {
               <InputCalculo value={montoPagado} onChange={setMontoPagado} placeholder="Monto pagado ahora" />
               {precioTotal !== '' && faltante > 0 && (
                 <span style={{ color: '#a06000' }}>
-                  {' '}Se creará deuda de {faltante.toFixed(2)} Bs
+                  {' '}Se creará deuda de {fmtBs(faltante)}
                   {nombreProveedorSel ? ` a ${nombreProveedorSel}` : ''}
                 </span>
               )}
@@ -542,8 +584,11 @@ function PaginaCompras() {
         Agrega una línea por cada materia prima que compraste. La cuenta de
         pago se asigna sola: primero se gasta <strong>Fábrica</strong> línea
         por línea hasta que ya no alcanza, y de ahí en adelante se paga con
-        <strong> Casa</strong>. Todas las líneas se registran de contado y
-        recibidas (para crédito o pedido pendiente, usa el formulario de arriba).
+        <strong> Casa</strong>. Cada línea puede ir <strong>a crédito</strong> o
+        como <strong>pedido pendiente</strong>, igual que en el formulario de
+        arriba. Ojo con el crédito: lo que gasta la billetera es lo que se paga
+        <strong> ahora</strong>, así que el reparto se calcula sobre eso; una
+        línea que se paga entera a crédito no toca ninguna cuenta.
       </p>
       <div style={{ border: '1px solid #ccc', padding: '0.6rem', margin: '0.5rem 0' }}>
         {/* Agregar línea */}
@@ -586,11 +631,44 @@ function PaginaCompras() {
           <button onClick={agregarLineaLote}>Agregar línea</button>
         </div>
 
+        {/* Crédito y pedido pendiente de la línea en curso (los mismos dos
+            casilleros del formulario simple, aplicados por línea). */}
+        <div style={{ marginTop: '0.3rem', fontSize: '0.9em' }}>
+          <label>
+            <input type="checkbox" checked={loteACredito}
+              onChange={(e) => { setLoteACredito(e.target.checked); if (!e.target.checked) setLoteMontoPagado('') }} />
+            {' '}Esta línea a crédito (pago solo una parte ahora)
+          </label>
+          {loteACredito && (
+            <span style={{ marginLeft: '0.5rem' }}>
+              <InputCalculo value={loteMontoPagado} onChange={setLoteMontoPagado}
+                placeholder="Monto pagado ahora" />
+              {lotePrecioTotal !== '' && faltanteLinea > 0 && (
+                <span style={{ color: '#a06000' }}>
+                  {' '}Se creará deuda de {fmtBs(faltanteLinea)}
+                  {nombreProveedorLoteSel ? ` a ${nombreProveedorLoteSel}` : ''}
+                </span>
+              )}
+            </span>
+          )}
+        </div>
+        <div style={{ fontSize: '0.9em' }}>
+          <label>
+            <input type="checkbox" checked={lotePendiente}
+              onChange={(e) => setLotePendiente(e.target.checked)} />
+            {' '}Esta línea es un pedido pendiente (aún no llega — no entra al stock hasta recibirlo)
+          </label>
+        </div>
+
         {/* Tabla de líneas cargadas, con la cuenta asignada en vivo */}
         {loteLineas.length > 0 && (
           <table border="1" style={{ marginTop: '0.5rem', borderCollapse: 'collapse' }}>
             <thead>
-              <tr><th>Materia prima</th><th>Cant.</th><th>Precio total</th><th>Proveedor</th><th>Cuenta</th><th></th></tr>
+              <tr>
+                <th>Materia prima</th><th>Cant.</th><th>Precio total</th>
+                <th>Paga ahora</th><th>A deuda</th><th>Proveedor</th>
+                <th>Cuenta</th><th>Estado</th><th></th>
+              </tr>
             </thead>
             <tbody>
               {loteLineas.map((l, i) => (
@@ -598,18 +676,33 @@ function PaginaCompras() {
                   <td>{l.nombreMateria}</td>
                   <td style={{ textAlign: 'right' }}>{fmtNumero(l.cantidad)}</td>
                   <td style={{ textAlign: 'right' }}>{fmtMoneda(l.precioTotal)}</td>
+                  <td style={{ textAlign: 'right' }}>{fmtMoneda(pagoAhoraLinea(l))}</td>
+                  <td style={{ textAlign: 'right', color: deudaLinea(l) > 0 ? '#a06000' : undefined }}>
+                    {deudaLinea(l) > 0 ? fmtMoneda(deudaLinea(l)) : '—'}
+                  </td>
                   <td>{l.nombreProveedor}</td>
                   {/* Si la compra cruza el limite de la billetera se paga entre
                       las dos, y eso PARTE el lote en dos compras (una Compra
                       enlaza un solo movimiento). Se avisa acá, antes de
-                      confirmar, porque cambia el historial de compras. */}
-                  <td style={estaPartida(lotePreview?.asignaciones?.[i]) ? { background: '#fff4e0' } : {}}>
+                      confirmar, porque cambia el historial de compras. Una
+                      línea pagada entera a crédito no sale de ninguna cuenta:
+                      se resalta en verde, igual que las externas en Gastos. */}
+                  <td style={
+                    esCreditoTotal(lotePreview?.asignaciones?.[i]) ? { background: '#eaf7ee' }
+                      : estaPartida(lotePreview?.asignaciones?.[i]) ? { background: '#fff4e0' }
+                        : {}
+                  }>
                     {textoTramos(lotePreview?.asignaciones?.[i])}
                     {estaPartida(lotePreview?.asignaciones?.[i]) && (
                       <div style={{ fontSize: '0.75em', color: '#a06000' }}>
                         se registra como 2 lotes
                       </div>
                     )}
+                  </td>
+                  <td style={{ fontSize: '0.8em', color: '#a06000' }}>
+                    {l.pendiente && <div>pedido pendiente</div>}
+                    {l.montoPagado !== null && <div>a crédito</div>}
+                    {!l.pendiente && l.montoPagado === null && <span style={{ color: '#666' }}>—</span>}
                   </td>
                   <td><button onClick={() => quitarLineaLote(i)}>quitar</button></td>
                 </tr>
@@ -621,7 +714,13 @@ function PaginaCompras() {
         {/* Suma en vivo: total general y cuanto va a cada billetera */}
         {loteLineas.length > 0 && (
           <p style={{ marginTop: '0.5rem' }}>
-            <strong>Total: {fmtMoneda(loteTotalGeneral)}</strong>
+            <strong>Total comprado: {fmtMoneda(loteTotalGeneral)}</strong>
+            {loteTotalDeuda > 0 && (
+              <>
+                {' '}— sale hoy de las billeteras: <strong>{fmtMoneda(loteTotalPagado)}</strong>
+                {' '}— queda como deuda: <strong style={{ color: '#a06000' }}>{fmtMoneda(loteTotalDeuda)}</strong>
+              </>
+            )}
             {lotePreview && (
               <>
                 {' '}— Fábrica: {fmtMoneda(lotePreview.total_fabrica)} (saldo {fmtMoneda(lotePreview.saldo_fabrica)})
@@ -655,7 +754,7 @@ function PaginaCompras() {
             valor={divIdCuenta}
             onCambiar={setDivIdCuenta}
             obtenerId={(c) => c.id_cuenta}
-            obtenerTexto={(c) => `${c.nombre} (saldo: ${c.saldo})`}
+            obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
             placeholder="-- Cuenta --"
           />
           <InputCalculo value={divPrecioTotal} onChange={setDivPrecioTotal} placeholder="Precio total del pliego" width="12rem" />
@@ -745,7 +844,7 @@ function PaginaCompras() {
               <InputCalculo value={divMontoPagado} onChange={setDivMontoPagado} placeholder="Monto pagado ahora" />
               {divPrecioTotal !== '' && divFaltante > 0 && (
                 <span style={{ color: '#a06000' }}>
-                  {' '}Se creará deuda de {divFaltante.toFixed(2)} Bs
+                  {' '}Se creará deuda de {fmtBs(divFaltante)}
                   {divNombreProveedorSel ? ` a ${divNombreProveedorSel}` : ''}
                 </span>
               )}
@@ -777,7 +876,7 @@ function PaginaCompras() {
                 <tr key={p.id_compra}>
                   <td>{p.id_compra}</td>
                   <td>{p.nombre_materia}</td>
-                  <td>{fmtNumero(p.cantidad)}</td>
+                  <td className="num">{fmtNumero(p.cantidad)}</td>
                   <td>{fmtMoneda(p.precio_compra)}</td>
                   <td>{p.proveedor || '—'}</td>
                   <td><button onClick={() => recibirPedido(p.id_compra)}>Recibir</button></td>

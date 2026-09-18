@@ -7,7 +7,7 @@ import CantidadPaquetes, { totalBotellas } from '../componentes/CantidadPaquetes
 import { useFechaGlobal } from '../componentes/FechaGlobal'
 import ResumenProduccion from '../componentes/ResumenProduccion'
 import InputCalculo from '../componentes/InputCalculo'
-import { fmtNumero, fmtBotellasYPaquetes } from '../formato'
+import { fmtBotellasYPaquetes, fmtBs, fmtNumero } from '../formato'
 import { fusionar } from '../insumos'
 import { resumenMateriaPrima, resumenIntermedios, resumenTrabajo } from '../resumenProduccion'
 import { evaluar } from '../calculo'
@@ -94,7 +94,7 @@ function PaginaProduccionTerminada() {
       .filter((x) => x.id_prod === parseInt(intLote))
       .reduce((s, x) => s + x.cantidad, 0)
     if (prod && yaUsado + cant > prod.cantidad_restante) {
-      setMensaje(`Ese lote solo tiene ${prod.cantidad_restante} disponible${yaUsado > 0 ? ` (ya usaste ${yaUsado})` : ''}`)
+      setMensaje(`Ese lote solo tiene ${fmtNumero(prod.cantidad_restante)} disponible${yaUsado > 0 ? ` (ya usaste ${fmtNumero(yaUsado)})` : ''}`)
       return
     }
     setInsumosIntermedio(fusionar(insumosIntermedio, [{ id_prod: parseInt(intLote), cantidad: cant }], 'id_prod'))
@@ -117,7 +117,7 @@ function PaginaProduccionTerminada() {
       .filter((x) => x.id_compra === parseInt(mpLote))
       .reduce((s, x) => s + x.cantidad, 0)
     if (lote && yaUsado + cant > lote.cantidad_restante) {
-      setMensaje(`Ese lote solo tiene ${lote.cantidad_restante} disponible${yaUsado > 0 ? ` (ya usaste ${yaUsado})` : ''}`)
+      setMensaje(`Ese lote solo tiene ${fmtNumero(lote.cantidad_restante)} disponible${yaUsado > 0 ? ` (ya usaste ${fmtNumero(yaUsado)})` : ''}`)
       return
     }
     setInsumosMP(fusionar(insumosMP, [{ id_compra: parseInt(mpLote), cantidad: cant }], 'id_compra'))
@@ -140,7 +140,7 @@ function PaginaProduccionTerminada() {
       .filter((x) => x.id_registro === parseInt(trabJornada))
       .reduce((s, x) => s + x.horas, 0)
     if (jornada && yaUsado + hs > jornada.horas_restantes) {
-      setMensaje(`Esa jornada solo tiene ${jornada.horas_restantes}h disponibles${yaUsado > 0 ? ` (ya usaste ${yaUsado}h)` : ''}`)
+      setMensaje(`Esa jornada solo tiene ${fmtNumero(jornada.horas_restantes)}h disponibles${yaUsado > 0 ? ` (ya usaste ${fmtNumero(yaUsado)}h)` : ''}`)
       return
     }
     setInsumosTrabajo([...insumosTrabajo, { id_registro: parseInt(trabJornada), horas: hs }])
@@ -206,7 +206,7 @@ function PaginaProduccionTerminada() {
       fecha: fechaParaEnviar,
     })
       .then((data) => {
-        setMensaje(`Producción creada. Costo unitario: ${data.costo_unitario} Bs`)
+        setMensaje(`Producción creada. Costo unitario: ${fmtBs(data.costo_unitario)}`)
         setIdProducto(''); setCantidad(''); setCantidadPaquetes('')
         setInsumosIntermedio([]); setInsumosMP([]); setInsumosTrabajo([])
         cargar()
@@ -336,7 +336,7 @@ function PaginaProduccionTerminada() {
           valor={intLote}
           onCambiar={setIntLote}
           obtenerId={(p) => p.id_produccion_intermedio}
-          obtenerTexto={(p) => `${p.descripcion} - Lote ${p.id_produccion_intermedio} (quedan ${p.cantidad_restante}${p.unidad ? ' ' + p.unidad : ''}, costo ${p.costo_unitario})`}
+          obtenerTexto={(p) => `${p.descripcion} - Lote ${p.id_produccion_intermedio} (quedan ${fmtNumero(p.cantidad_restante)}${p.unidad ? ' ' + p.unidad : ''}, costo ${fmtBs(p.costo_unitario)})`}
           placeholder="-- Producción intermedia (manual) --"
         />
         <InputCalculo value={intCantidad} onChange={setIntCantidad} placeholder="Cantidad" />
@@ -364,7 +364,7 @@ function PaginaProduccionTerminada() {
           valor={mpLote}
           onCambiar={setMpLote}
           obtenerId={(l) => l.id_compra}
-          obtenerTexto={(l) => `${l.nombre_materia} - Lote ${l.id_compra} (restante: ${l.cantidad_restante})`}
+          obtenerTexto={(l) => `${l.nombre_materia} - Lote ${l.id_compra} (restante: ${fmtNumero(l.cantidad_restante)})`}
           placeholder="-- Lote (manual) --"
         />
         <InputCalculo value={mpCantidad} onChange={setMpCantidad} placeholder="Cantidad" />
@@ -384,7 +384,7 @@ function PaginaProduccionTerminada() {
           valor={trabJornada}
           onCambiar={setTrabJornada}
           obtenerId={(j) => j.id_jornada}
-          obtenerTexto={(j) => `${j.nombre_trabajador} - ${j.fecha} (quedan ${j.horas_restantes}h)`}
+          obtenerTexto={(j) => `${j.nombre_trabajador} - ${j.fecha} (quedan ${fmtNumero(j.horas_restantes)}h)`}
           placeholder="-- Jornada --"
         />
         <InputCalculo value={trabHoras} onChange={setTrabHoras} placeholder="Horas a usar" />
@@ -400,9 +400,9 @@ function PaginaProduccionTerminada() {
       {(insumosIntermedio.length > 0 || insumosMP.length > 0 || insumosTrabajo.length > 0) && (
         <p style={{ background: '#f0f0f0', padding: '0.4rem' }}>
           <strong>Costo unitario parcial:</strong>{' '}
-          {costoUnitarioParcial !== null ? `${costoUnitarioParcial.toFixed(4)} Bs` : `(ingresa la cantidad — costo insumos: ${costoTotalParcial.toFixed(2)} Bs)`}
+          {costoUnitarioParcial !== null ? `${fmtNumero(costoUnitarioParcial, 4)} Bs` : `(ingresa la cantidad — costo insumos: ${fmtBs(costoTotalParcial)})`}
           {' | '}
-          <strong>Horas hombre invertidas:</strong> {horasInvertidas.toFixed(2)} h
+          <strong>Horas hombre invertidas:</strong> {fmtNumero(horasInvertidas)} h
         </p>
       )}
 

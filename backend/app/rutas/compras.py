@@ -3,7 +3,6 @@ Rutas de compras de materia prima y consultas de su stock.
 """
 
 from datetime import date
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -15,6 +14,7 @@ from app.models import Compra, Materia_Prima, Proveedor
 from app.servicios.compras import registrar_compra, recibir_compra
 from app.servicios.compra_dividida import registrar_compra_dividida
 from app.servicios.compras_lote import previsualizar_compras_lote, registrar_compras_lote
+from app.decimales import CantidadEntrada, DineroEntrada
 
 router = APIRouter(tags=["compras"])
 
@@ -22,12 +22,12 @@ router = APIRouter(tags=["compras"])
 class CompraEntrada(BaseModel):
     id_materia_prima: int
     id_cuenta: int
-    cantidad: Decimal
-    precio_total: Decimal
+    cantidad: CantidadEntrada
+    precio_total: DineroEntrada
     fecha: date | None = None
     id_proveedor: int | None = None
     # None = pago total. Si es menor al precio, el faltante va a deuda (5.1).
-    monto_pagado: Decimal | None = None
+    monto_pagado: DineroEntrada | None = None
     # False = pedido pendiente (aun no llego, no cuenta como stock) (5.1).
     recibida: bool = True
 
@@ -62,17 +62,17 @@ def crear_compra(datos: CompraEntrada, sesion: Session = Depends(get_sesion)):
 
 class LineaCompraDividida(BaseModel):
     id_materia_prima: int
-    cantidad: Decimal
-    factor: Decimal   # ej. area de una unidad; proporcional a lo que se reparte
+    cantidad: CantidadEntrada
+    factor: CantidadEntrada   # ej. area de una unidad; proporcional a lo que se reparte
 
 
 class CompraDivididaEntrada(BaseModel):
     id_cuenta: int
-    precio_total: Decimal
+    precio_total: DineroEntrada
     lineas: list[LineaCompraDividida]
     fecha: date | None = None
     id_proveedor: int | None = None
-    monto_pagado: Decimal | None = None
+    monto_pagado: DineroEntrada | None = None
     recibida: bool = True
 
 
@@ -114,9 +114,15 @@ def crear_compra_dividida(datos: CompraDivididaEntrada, sesion: Session = Depend
 
 class LineaCompraLote(BaseModel):
     id_materia_prima: int
-    cantidad: Decimal
-    precio_total: Decimal
+    cantidad: CantidadEntrada
+    precio_total: DineroEntrada
     id_proveedor: int | None = None
+    # Las dos opciones del formulario simple, ahora por linea. Mismos nombres y
+    # mismo significado que en CompraEntrada, para que las dos pantallas hablen
+    # igual: None = pago total; si es menor al precio, el faltante va a deuda.
+    monto_pagado: DineroEntrada | None = None
+    # False = pedido pendiente (aun no llego, no cuenta como stock).
+    recibida: bool = True
 
 
 class ComprasLoteEntrada(BaseModel):
@@ -131,6 +137,8 @@ def _lineas_lote_dict(datos: ComprasLoteEntrada):
             "cantidad": l.cantidad,
             "precio_total": l.precio_total,
             "id_proveedor": l.id_proveedor,
+            "monto_pagado": l.monto_pagado,
+            "recibida": l.recibida,
         }
         for l in datos.lineas
     ]
@@ -151,7 +159,8 @@ def crear_compras_lote(datos: ComprasLoteEntrada, sesion: Session = Depends(get_
     """Registra varias compras a la vez, drenando primero la cuenta Fábrica y
     luego Casa. Una línea que se paga entre las dos cuentas se registra como
     dos compras del mismo insumo (el lote se parte junto con el pago, porque
-    una Compra enlaza un solo movimiento). Todo o nada."""
+    una Compra enlaza un solo movimiento). Cada línea puede ir a crédito o como
+    pedido pendiente, igual que en el formulario simple. Todo o nada."""
     try:
         resultado = registrar_compras_lote(
             sesion,
@@ -159,9 +168,18 @@ def crear_compras_lote(datos: ComprasLoteEntrada, sesion: Session = Depends(get_
             fecha=datos.fecha or date.today(),
         )
         partidas = sum(1 for r in resultado["lineas"] if r["partida"])
-        mensaje = f"{len(resultado['lineas'])} compras registradas"
+        a_credito = sum(1 for r in resultado["lineas"] if r["a_credito"])
+        pendientes = sum(1 for r in resultado["lineas"] if r["pendiente"])
+        detalles = []
         if partidas:
-            mensaje += f" ({partidas} dividida(s) en dos lotes por la cuenta de pago)"
+            detalles.append(f"{partidas} dividida(s) en dos lotes por la cuenta de pago")
+        if a_credito:
+            detalles.append(f"{a_credito} a crédito (el faltante quedó como deuda)")
+        if pendientes:
+            detalles.append(f"{pendientes} como pedido pendiente (sin stock hasta recibirlo)")
+        mensaje = f"{len(resultado['lineas'])} compras registradas"
+        if detalles:
+            mensaje += " (" + "; ".join(detalles) + ")"
         return {
             "mensaje": mensaje,
             "total_fabrica": float(resultado["total_fabrica"]),
@@ -169,6 +187,9 @@ def crear_compras_lote(datos: ComprasLoteEntrada, sesion: Session = Depends(get_
             "lineas": [
                 {
                     "partida": r["partida"],
+                    "a_credito": r["a_credito"],
+                    "pendiente": r["pendiente"],
+                    "faltante": float(r["faltante"]),
                     "tramos": [
                         {"id_compra": t["id_compra"], "cuenta": t["cuenta"],
                          "monto": float(t["monto"]), "cantidad": float(t["cantidad"])}

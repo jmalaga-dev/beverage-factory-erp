@@ -18,6 +18,7 @@ from app.models import (
     Venta, Detalle_Venta, Cliente, Produccion, Cuenta, Movimiento
 )
 from app.servicios.saldo_producto import saldo_de_producto, dividir_ingreso
+from app.decimales import a_dinero, repartir
 
 
 def _cuentas_reparto(sesion):
@@ -73,11 +74,18 @@ def registrar_venta(sesion, id_cliente, lineas, fecha=None, reparto=True, taxi=0
     if reparto:
         cuenta_fabrica, cuenta_casa = _cuentas_reparto(sesion)
 
-    total_botellas = sum(linea["cantidad"] for linea in lineas)
-    taxi_por_botella = taxi / total_botellas if total_botellas > 0 else 0
+    # El taxi se reparte entre las lineas en centavos y POR DIFERENCIA (la
+    # ultima absorbe el resto), no multiplicando cada linea por un promedio
+    # "taxi por botella". Dividir el taxi entre las botellas casi nunca da un
+    # numero redondo (20 Bs entre 3 botellas = 6,666666...), y ese decimal
+    # infinito entraba al neto de cada linea, de ahi al movimiento y de ahi al
+    # saldo de la cuenta, que es un acumulado: la cola quedaba pegada para
+    # siempre. Repartiendo asi, los netos suman exacto (bruto - taxi) y ningun
+    # saldo hereda un tercer decimal.
+    taxi_por_linea = repartir(taxi, [linea["cantidad"] for linea in lineas])
 
     pedido_por_lote = {}
-    for linea in lineas:
+    for linea, taxi_linea in zip(lineas, taxi_por_linea):
         produccion = sesion.get(Produccion, linea["id_produccion"])
         if produccion is None:
             raise ValueError(f"No existe lote de produccion con Id {linea['id_produccion']}")
@@ -88,13 +96,20 @@ def registrar_venta(sesion, id_cliente, lineas, fecha=None, reparto=True, taxi=0
         if linea["precio_real"] <= 0:
             raise ValueError("El precio real de venta debe ser mayor a cero")
 
-        # El taxi por botella no puede superar el precio de una linea: eso
-        # dejaria esa botella con ingreso neto negativo (vender por debajo del
-        # costo del delivery). Se avisa en vez de dejar pasar un neto negativo.
-        if linea["precio_real"] < taxi_por_botella:
+        # El taxi de una linea no puede superar lo que esa linea factura: eso
+        # la dejaria con ingreso neto negativo (vender por debajo del costo del
+        # delivery). Se compara contra `taxi_linea` (el monto YA REPARTIDO,
+        # linea por linea) y no contra un promedio taxi/cantidad_total, porque
+        # repartir() hace que la ULTIMA linea absorba el redondeo: esa linea
+        # puede llevarse mas taxi que el promedio. Validar contra el promedio
+        # dejaba pasar lineas que, ya con su taxi real asignado, tenian neto
+        # negativo -- la venta se registraba igual (con su salida de stock)
+        # pero esa plata no entraba a ninguna cuenta, sin aviso.
+        bruto_linea = a_dinero(linea["cantidad"] * linea["precio_real"])
+        if bruto_linea < taxi_linea:
             raise ValueError(
-                f"El taxi por botella ({round(float(taxi_por_botella), 2)} Bs) supera el precio "
-                f"de un producto de la venta ({linea['precio_real']} Bs): esa venta perdería dinero. "
+                f"El taxi de esa línea ({taxi_linea} Bs) supera lo que factura "
+                f"({bruto_linea} Bs): esa venta perdería dinero. "
                 "Bajá el taxi o revisá el precio."
             )
 
@@ -129,12 +144,12 @@ def registrar_venta(sesion, id_cliente, lineas, fecha=None, reparto=True, taxi=0
         sesion.add(venta)
         sesion.flush()
 
-        for linea in lineas:
+        for linea, taxi_linea in zip(lineas, taxi_por_linea):
             produccion = sesion.get(Produccion, linea["id_produccion"])
             # El dinero que ENTRA y se reparte es el NETO: precio bruto menos la
             # parte de taxi de esas botellas (item 8). El precio bruto se guarda
             # igual en Detalle_Venta (más abajo), para poder analizar el margen.
-            neto_linea = linea["cantidad"] * (linea["precio_real"] - taxi_por_botella)
+            neto_linea = a_dinero(linea["cantidad"] * linea["precio_real"]) - taxi_linea
 
             # Determinar a qué cuenta(s) entra el dinero
             if reparto:

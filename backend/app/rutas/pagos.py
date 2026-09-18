@@ -3,7 +3,6 @@ Rutas de pagos a trabajadores: pago sugerido y registro del pago semanal.
 """
 
 from datetime import date
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -13,6 +12,7 @@ from app.dependencias import get_sesion
 from app.servicios.pagos import (
     calcular_pago_sugerido, listar_trabajadores_con_deuda, registrar_pago_semanal,
 )
+from app.decimales import DineroEntrada
 
 router = APIRouter(tags=["pagos"])
 
@@ -43,7 +43,7 @@ def ver_pago_sugerido(id_trabajador: int, sesion: Session = Depends(get_sesion))
 class PagoEntrada(BaseModel):
     id_trabajador: int
     id_cuenta: int
-    monto_real: Decimal
+    monto_real: DineroEntrada
     fecha: date | None = None
 
 

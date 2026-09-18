@@ -3,7 +3,6 @@ Rutas de ventas: registrar una venta (cabecera + lineas) y listarlas.
 """
 
 from datetime import date
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -12,6 +11,7 @@ from sqlalchemy.orm import Session
 from app.dependencias import get_sesion
 from app.models import Cliente, Detalle_Venta, Produccion, Producto_Terminado, Venta
 from app.servicios.ventas import registrar_venta
+from app.decimales import CantidadEntrada, DineroEntrada
 
 router = APIRouter(tags=["ventas"])
 
@@ -19,8 +19,8 @@ router = APIRouter(tags=["ventas"])
 # Esquema de UNA linea de venta. id_cuenta solo se usa con reparto=False.
 class LineaVentaEntrada(BaseModel):
     id_produccion: int
-    cantidad: Decimal
-    precio_real: Decimal
+    cantidad: CantidadEntrada
+    precio_real: CantidadEntrada
     id_cuenta: int | None = None
 
 
@@ -30,7 +30,7 @@ class VentaEntrada(BaseModel):
     lineas: list[LineaVentaEntrada]
     fecha: date | None = None
     reparto: bool = True   # True = 70/30 automatico Fabrica/Casa (mejora 2.C)
-    taxi: Decimal = 0      # taxi/delivery: baja el ingreso neto (item 8)
+    taxi: DineroEntrada = 0      # taxi/delivery: baja el ingreso neto (item 8)
 
 
 @router.post("/ventas")
@@ -60,39 +60,46 @@ def crear_venta(datos: VentaEntrada, sesion: Session = Depends(get_sesion)):
 
 class LineaPreviewReparto(BaseModel):
     id_produccion: int
-    cantidad: Decimal
-    precio_real: Decimal
+    cantidad: CantidadEntrada
+    precio_real: CantidadEntrada
 
 
 class PreviewRepartoEntrada(BaseModel):
     lineas: list[LineaPreviewReparto]
-    taxi: Decimal = 0
+    taxi: DineroEntrada = 0
 
 
 @router.post("/ventas/preview-reparto")
 def preview_reparto_venta(datos: PreviewRepartoEntrada, sesion: Session = Depends(get_sesion)):
     """Muestra cómo se repartiría el ingreso NETO de una venta entre Fábrica y
-    Casa (70/30 con recuperación de inversión), sin registrar nada. El taxi se
-    prorratea uniforme por botella y baja el neto, igual que al registrar (item
-    8). Acumula el saldo línea por línea."""
+    Casa (70/30 con recuperación de inversión), sin registrar nada. Acumula el
+    saldo línea por línea.
+
+    El taxi se reparte con `repartir()`, EXACTAMENTE como en registrar_venta():
+    no promediado por botella, sino en centavos y por diferencia (la última
+    línea absorbe el redondeo). Antes esta vista previa promediaba el taxi por
+    botella —una copia vieja de la fórmula que registrar_venta() usaba antes de
+    corregirla— y podía mostrar un reparto distinto del que en realidad se iba
+    a registrar; con líneas de distinto precio, esa diferencia se nota más al
+    acumular el saldo por producto de una línea a la siguiente."""
     from app.models import Produccion
     from app.servicios.saldo_producto import saldo_de_producto, dividir_ingreso
+    from app.decimales import a_dinero, repartir
 
     lineas = datos.lineas
-    total_botellas = sum(l.cantidad for l in lineas)
-    taxi_por_botella = datos.taxi / total_botellas if total_botellas > 0 else 0
+    taxi_por_linea = repartir(datos.taxi, [l.cantidad for l in lineas])
 
     saldo_por_producto = {}
     detalle = []
     total_fabrica = total_casa = 0.0
-    for l in lineas:
+    for l, taxi_linea in zip(lineas, taxi_por_linea):
         produccion = sesion.get(Produccion, l.id_produccion)
         if produccion is None:
             raise HTTPException(status_code=400, detail=f"No existe lote {l.id_produccion}")
         pid = produccion.Id_Producto_Terminado
         if pid not in saldo_por_producto:
             saldo_por_producto[pid] = saldo_de_producto(sesion, pid)
-        ingreso = l.cantidad * (l.precio_real - taxi_por_botella)
+        ingreso = a_dinero(l.cantidad * l.precio_real) - taxi_linea
         a_fab, a_casa = dividir_ingreso(saldo_por_producto[pid], ingreso)
         saldo_por_producto[pid] = saldo_por_producto[pid] + ingreso
         total_fabrica += float(a_fab)

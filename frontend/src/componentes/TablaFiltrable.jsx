@@ -13,15 +13,44 @@ import { useState } from 'react'
 // paquetes a la vez, sin tener que elegir una.
 // acciones: opcional, (fila) => nodo JSX. Si se pasa, agrega una columna
 // "Acciones" al final con lo que devuelva (ej. un boton Eliminar por fila).
-function TablaFiltrable({ titulo, filas, columnas, claveOrden, abiertoInicial = false, estiloFila, totales, acciones }) {
+// claveFecha: opcional, `key` de la columna de fecha (texto ISO 'YYYY-MM-DD').
+// Si se pasa, aparecen dos cajas "desde/hasta" que filtran por ese rango.
+// Hace falta en las tablas de historial (gastos, movimientos): el buscador por
+// texto sirve para "en que se gastO", pero la pregunta habitual es "que cargue
+// esta semana", y sin rango habria que leer miles de filas. El filtro es del
+// lado del cliente: se aplica sobre lo que la pagina ya trajo, asi que la
+// pagina puede ademas pedirle al backend un rango mas chico.
+// orden: opcional, 'asc' (default, alfabetico) o 'desc'. Un historial se lee
+// de lo mas nuevo a lo mas viejo.
+function TablaFiltrable({
+  titulo, filas, columnas, claveOrden, abiertoInicial = false, estiloFila,
+  totales, acciones, claveFecha, orden = 'asc',
+}) {
   const [filtro, setFiltro] = useState('')
+  const [desde, setDesde] = useState('')
+  const [hasta, setHasta] = useState('')
+
   const [abierto, setAbierto] = useState(abiertoInicial)
 
+  // Las fechas llegan como texto ISO ('2026-09-17'), que se compara
+  // alfabeticamente igual que cronologicamente: no hace falta convertir a Date.
+  const enRango = (f) => {
+    if (!claveFecha) return true
+    const valor = String(f[claveFecha] ?? '')
+    if (desde && valor < desde) return false
+    if (hasta && valor > hasta) return false
+    return true
+  }
+
   const filtradas = filas
+    .filter(enRango)
     .filter((f) =>
       columnas.some((c) => String(f[c.key] ?? '').toLowerCase().includes(filtro.toLowerCase()))
     )
-    .sort((a, b) => String(a[claveOrden]).localeCompare(String(b[claveOrden]), 'es'))
+    .sort((a, b) => {
+      const cmp = String(a[claveOrden]).localeCompare(String(b[claveOrden]), 'es')
+      return orden === 'desc' ? -cmp : cmp
+    })
 
   const sumas = totales && filtradas.length > 0
     ? Object.fromEntries(totales.map((key) => [key, filtradas.reduce((s, f) => s + (Number(f[key]) || 0), 0)]))
@@ -34,6 +63,27 @@ function TablaFiltrable({ titulo, filas, columnas, claveOrden, abiertoInicial = 
       </h3>
       {abierto && (
         <>
+          {claveFecha && (
+            <div style={{ marginBottom: '0.5rem' }}>
+              <label>
+                Desde:{' '}
+                <input type="date" value={desde} onChange={(e) => setDesde(e.target.value)} />
+              </label>
+              <label style={{ marginLeft: '0.5rem' }}>
+                Hasta:{' '}
+                <input type="date" value={hasta} onChange={(e) => setHasta(e.target.value)} />
+              </label>
+              {(desde || hasta) && (
+                <button style={{ marginLeft: '0.5rem' }}
+                  onClick={() => { setDesde(''); setHasta('') }}>
+                  quitar fechas
+                </button>
+              )}
+              <span style={{ marginLeft: '0.5rem', color: '#557', fontSize: '0.85em' }}>
+                {filtradas.length} de {filas.length}
+              </span>
+            </div>
+          )}
           <input
             type="text"
             placeholder="Buscar..."
@@ -55,7 +105,7 @@ function TablaFiltrable({ titulo, filas, columnas, claveOrden, abiertoInicial = 
               {filtradas.map((f, i) => (
                 <tr key={i} style={estiloFila ? estiloFila(f) : undefined}>
                   {columnas.map((c) => (
-                    <td key={c.key}>{c.formato ? c.formato(f[c.key]) : f[c.key]}</td>
+                    <td key={c.key}>{c.formato ? c.formato(f[c.key], f) : f[c.key]}</td>
                   ))}
                   {acciones && <td>{acciones(f)}</td>}
                 </tr>

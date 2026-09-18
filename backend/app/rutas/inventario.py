@@ -4,7 +4,6 @@ reprocesos sobre lotes de compra o produccion.
 """
 
 from datetime import date
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -14,6 +13,7 @@ from app.config import UMBRAL_STOCK_MINIMO
 from app.dependencias import get_sesion
 from app.servicios.inventario import registrar_movimiento_inventario
 from app.servicios.residuos import limpiar_residuos, listar_residuos
+from app.decimales import CantidadEntrada
 
 router = APIRouter(tags=["inventario"])
 
@@ -22,7 +22,7 @@ class MovimientoInventarioEntrada(BaseModel):
     tipo: str        # MERMA, AJUSTE, DEVOLUCION, REPROCESO
     sentido: str     # SALIDA, ENTRADA
     origen_lote: str # COMPRA, PRODUCCION, PRODUCCION_INTERMEDIO
-    cantidad: Decimal
+    cantidad: CantidadEntrada
     motivo: str | None = None
     id_compra: int | None = None
     id_produccion: int | None = None
@@ -32,7 +32,7 @@ class MovimientoInventarioEntrada(BaseModel):
     # botellas futuras, y con cuantas botellas estimadas (None = tasa por
     # defecto). El control vive en la pantalla de Mermas.
     absorber_costo: bool = True
-    botellas_estimadas_absorcion: Decimal | None = None
+    botellas_estimadas_absorcion: CantidadEntrada | None = None
 
 
 @router.post("/movimientos-inventario")

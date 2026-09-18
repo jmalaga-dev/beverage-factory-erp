@@ -27,6 +27,7 @@ from app.servicios.produccion_terminado import producir_terminado
 from app.servicios.eliminar_produccion import (
     eliminar_produccion_intermedia, eliminar_produccion_terminada,
 )
+from app.decimales import CantidadEntrada
 
 router = APIRouter(tags=["produccion"])
 
@@ -46,7 +47,7 @@ def _ids_no_nulos(sesion, *columnas):
 
 class ProduccionIntermediaEntrada(BaseModel):
     id_producto_intermedio: int
-    cantidad_producida: Decimal
+    cantidad_producida: CantidadEntrada
     insumos_mp: list[tuple[int, Decimal]] = []          # [(id_compra, cantidad), ...]
     insumos_trabajo: list[tuple[int, Decimal]] = []     # [(id_registro, horas), ...]
     insumos_intermedio: list[tuple[int, Decimal]] = []  # [(id_prod_int, cantidad), ...]
@@ -162,7 +163,7 @@ def stock_intermedio_general(sesion: Session = Depends(get_sesion)):
 
 class ProduccionTerminadoEntrada(BaseModel):
     id_producto_terminado: int
-    cantidad_producida: Decimal
+    cantidad_producida: CantidadEntrada
     insumos_intermedio: list[tuple[int, Decimal]] = []
     insumos_mp: list[tuple[int, Decimal]] = []
     insumos_trabajo: list[tuple[int, Decimal]] = []

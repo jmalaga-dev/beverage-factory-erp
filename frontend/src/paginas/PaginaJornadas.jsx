@@ -3,7 +3,7 @@ import { apiDelete, apiGet, apiPatch, apiPost } from '../api'
 import SelectorBuscable from '../componentes/SelectorBuscable'
 import InputCalculo from '../componentes/InputCalculo'
 import { useFechaGlobal } from '../componentes/FechaGlobal'
-import { fmtNumero } from '../formato'
+import { fmtMoneda, fmtNumero } from '../formato'
 import { evaluar } from '../calculo'
 
 function PaginaJornadas() {
@@ -150,7 +150,7 @@ function PaginaJornadas() {
           valor={idTrabajador}
           onCambiar={elegirTrabajador}
           obtenerId={(t) => t.id_trabajador}
-          obtenerTexto={(t) => `${t.nombre} (${t.tarifa} Bs/hora)`}
+          obtenerTexto={(t) => `${t.nombre} (${fmtMoneda(t.tarifa)} Bs/hora)`}
           placeholder="-- Trabajador --"
         />
         <InputCalculo value={horas} onChange={setHoras} placeholder="Horas trabajadas" />

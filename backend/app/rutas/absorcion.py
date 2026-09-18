@@ -5,7 +5,6 @@ item. Las mermas crean sus items automaticamente (ver servicios/inventario).
 """
 
 from datetime import date
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -15,6 +14,7 @@ from app.config import TASA_ABSORCION_DEFECTO
 from app.dependencias import get_sesion
 from app.models import Item_Absorcion
 from app.servicios.absorcion import registrar_utensilio, registrar_feriado
+from app.decimales import CantidadEntrada, DineroEntrada
 
 router = APIRouter(tags=["absorcion"])
 
@@ -47,11 +47,11 @@ def listar_items_absorcion(sesion: Session = Depends(get_sesion)):
 
 class AbsorbibleEntrada(BaseModel):
     descripcion: str
-    costo: Decimal
+    costo: DineroEntrada
     id_cuenta: int
     # Cuantas botellas se estima que lo cubriran. Si no se manda, el servicio
     # usa costo * TASA_ABSORCION_DEFECTO.
-    botellas_estimadas: Decimal | None = None
+    botellas_estimadas: CantidadEntrada | None = None
     fecha: date | None = None
 
 

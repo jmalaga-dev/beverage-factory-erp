@@ -4,6 +4,7 @@ import MenuCategoria from './componentes/MenuCategoria'
 import LimiteError from './componentes/LimiteError'
 import { FechaGlobalProvider, useFechaGlobal } from './componentes/FechaGlobal'
 import PanelSaldos from './componentes/PanelSaldos'
+import { hoyISO } from './fechas'
 import PaginaClientes from './paginas/PaginaClientes'
 import PaginaCompras from './paginas/PaginaCompras'
 import PaginaCatalogos from './paginas/PaginaCatalogos'
@@ -68,15 +69,6 @@ const categorias = [
     { to: '/comparar-balances', label: 'Comparar cierres' },
   ] },
 ]
-
-// Fecha de hoy en formato YYYY-MM-DD, en hora LOCAL (no UTC): a las 11pm en
-// Bolivia (UTC-4) ya es el dia siguiente en UTC, asi que toISOString() solo
-// compensando el timezone offset evita ese corrimiento (mismo idiom de 10.12
-// y PaginaCierreSemanal).
-function hoyISO() {
-  const d = new Date()
-  return new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10)
-}
 
 // Color segun la fecha elegida sea pasada, hoy, o futura (item 7). El color
 // nunca es la unica pista: siempre acompaña un texto.

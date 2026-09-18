@@ -6,7 +6,7 @@ import CantidadPaquetes, { totalBotellas } from '../componentes/CantidadPaquetes
 import { useFechaGlobal } from '../componentes/FechaGlobal'
 import TablaFiltrable from '../componentes/TablaFiltrable'
 import InputCalculo from '../componentes/InputCalculo'
-import { fmtMoneda, fmtNumero } from '../formato'
+import { fmtBs, fmtMoneda, fmtNumero } from '../formato'
 import { evaluar } from '../calculo'
 
 // Columnas del historial de ventas (tabla plegable con buscador, mejora item 7:
@@ -142,7 +142,7 @@ function PaginaVentas() {
     const lote = lotes.find((l) => l.id_produccion === parseInt(linProd))
     const yaUsado = yaUsadoDeLote(parseInt(linProd))
     if (lote && yaUsado + linCantidadTotal > lote.stock) {
-      setMensaje(`Ese lote solo tiene ${lote.stock} en stock${yaUsado > 0 ? ` (ya agregaste ${yaUsado})` : ''}`)
+      setMensaje(`Ese lote solo tiene ${fmtNumero(lote.stock)} en stock${yaUsado > 0 ? ` (ya agregaste ${fmtNumero(yaUsado)})` : ''}`)
       return
     }
     setLineas([...lineas, {
@@ -306,7 +306,7 @@ function PaginaVentas() {
           valor={linProd}
           onCambiar={elegirProducto}
           obtenerId={(l) => l.id_produccion}
-          obtenerTexto={(l) => `${l.nombre_producto} - Lote ${l.id_produccion} (stock: ${l.stock} | costo: ${l.costo_unitario} | sugerido: ${precioSugerido(l)} Bs)`}
+          obtenerTexto={(l) => `${l.nombre_producto} - Lote ${l.id_produccion} (stock: ${fmtNumero(l.stock)} | costo: ${fmtBs(l.costo_unitario)} | sugerido: ${fmtBs(precioSugerido(l))})`}
           placeholder="-- Lote de producto --"
         />
         <CantidadPaquetes
@@ -322,7 +322,7 @@ function PaginaVentas() {
 
       {precioBajoCosto && (
         <p style={{ color: 'red' }}>
-          ⚠ El precio ({linPrecio} Bs) es menor al costo del lote ({loteEnCurso.costo_unitario} Bs)
+          ⚠ El precio ({fmtBs(evaluar(linPrecio))}) es menor al costo del lote ({fmtBs(loteEnCurso.costo_unitario)})
         </p>
       )}
 

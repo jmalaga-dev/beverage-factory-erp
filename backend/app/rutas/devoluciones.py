@@ -16,28 +16,29 @@ from sqlalchemy.orm import Session
 from app.dependencias import get_sesion
 from app.servicios.devoluciones import registrar_devolucion
 from app.servicios.reproceso import reprocesar
+from app.decimales import CantidadEntrada, DineroEntrada
 
 router = APIRouter(tags=["devoluciones"])
 
 
 class ReprocesoDatos(BaseModel):
-    cantidad_producida: Decimal
+    cantidad_producida: CantidadEntrada
     insumos_mp: list[tuple[int, Decimal]] = []
     insumos_trabajo: list[tuple[int, Decimal]] = []
 
 
 class DevolucionEntrada(BaseModel):
     id_produccion: int
-    cantidad: Decimal
+    cantidad: CantidadEntrada
     id_cuenta: int
-    monto_reembolso: Decimal
+    monto_reembolso: DineroEntrada
     destino: str  # STOCK / MERMA / REPROCESO
     id_venta: int | None = None
     motivo: str | None = None
     fecha: date | None = None
     # Solo si destino=MERMA (absorcion del costo, 1.4)
     absorber_costo: bool = True
-    botellas_estimadas_absorcion: Decimal | None = None
+    botellas_estimadas_absorcion: CantidadEntrada | None = None
     # Solo si destino=REPROCESO
     reproceso: ReprocesoDatos | None = None
 
@@ -74,8 +75,8 @@ def crear_devolucion(datos: DevolucionEntrada, sesion: Session = Depends(get_ses
 
 class ReprocesoEntrada(BaseModel):
     id_produccion_origen: int
-    cantidad: Decimal
-    cantidad_producida: Decimal
+    cantidad: CantidadEntrada
+    cantidad_producida: CantidadEntrada
     insumos_mp: list[tuple[int, Decimal]] = []
     insumos_trabajo: list[tuple[int, Decimal]] = []
     motivo: str | None = None

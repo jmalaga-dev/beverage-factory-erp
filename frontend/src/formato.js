@@ -13,6 +13,16 @@ export function fmtMoneda(n) {
   }).format(n)
 }
 
+// Dinero con la unidad pegada, para los textos donde el número va dentro de
+// una frase (un mensaje de error, la opción de un desplegable). Existe para que
+// esos textos no queden como la única parte de la app que muestra el número
+// crudo: `${cuenta.saldo} Bs` imprimía "500.0000000000007 Bs", y ahí no se
+// puede meter una columna con formato como en una tabla.
+// Ej. 12756.4 -> "12.756,40 Bs".
+export function fmtBs(n) {
+  return `${fmtMoneda(n)} Bs`
+}
+
 // Numero generico: hasta `decimales` decimales (sin forzar ceros).
 // Ej. fmtNumero(50, 2) -> "50", fmtNumero(4.0863, 4) -> "4,0863".
 export function fmtNumero(n, decimales = 2) {

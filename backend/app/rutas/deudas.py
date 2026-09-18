@@ -3,7 +3,6 @@ Rutas de deudas y su amortizacion (mejoras 7.0 y 7.3).
 """
 
 from datetime import date
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -16,6 +15,7 @@ from app.servicios.deudas import (
     registrar_prestamo_con_ingreso,
     pagar_deuda,
 )
+from app.decimales import DineroEntrada
 
 router = APIRouter(tags=["deudas"])
 
@@ -62,7 +62,7 @@ def listar_movimientos_deuda(id_deuda: int, sesion: Session = Depends(get_sesion
 class DeudaSimpleEntrada(BaseModel):
     descripcion: str | None = None
     id_deuda: int | None = None
-    monto: Decimal
+    monto: DineroEntrada
     fecha: date | None = None
 
 
@@ -86,7 +86,7 @@ def crear_deuda_simple(datos: DeudaSimpleEntrada, sesion: Session = Depends(get_
 class PrestamoEntrada(BaseModel):
     descripcion: str | None = None
     id_deuda: int | None = None
-    monto: Decimal
+    monto: DineroEntrada
     id_cuenta_destino: int
     fecha: date | None = None
 
@@ -110,7 +110,7 @@ def crear_prestamo(datos: PrestamoEntrada, sesion: Session = Depends(get_sesion)
 
 class PagoDeudaEntrada(BaseModel):
     id_deuda: int
-    monto: Decimal
+    monto: DineroEntrada
     id_cuenta: int
     fecha: date | None = None
 

@@ -7,7 +7,6 @@ la receta hipotetica es una lista de insumos que no entra comoda en la query
 string; mismo criterio que /ventas/preview-reparto.
 """
 
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -15,6 +14,7 @@ from sqlalchemy.orm import Session
 
 from app.dependencias import get_sesion
 from app.servicios.simulacion import indicadores_referencia, simular
+from app.decimales import CantidadEntrada
 
 router = APIRouter()
 
@@ -22,13 +22,13 @@ router = APIRouter()
 class InsumoSimulado(BaseModel):
     tipo: str            # MP / INTERMEDIO
     id_insumo: int
-    cantidad: Decimal
+    cantidad: CantidadEntrada
 
 
 class SimulacionEntrada(BaseModel):
     insumos: list[InsumoSimulado]
-    rendimiento: Decimal                       # cuanto sale la receta (ej. 30 litros)
-    litros_por_botella: Decimal | None = None  # capacidad de la botella (ej. 0.75)
+    rendimiento: CantidadEntrada                       # cuanto sale la receta (ej. 30 litros)
+    litros_por_botella: CantidadEntrada | None = None  # capacidad de la botella (ej. 0.75)
     botellas_por_paquete: int = 1
     meses: int = 12                            # ventana; 0 = todo el historico
 

@@ -3,7 +3,6 @@ Rutas de transferencias entre cuentas propias e ingresos externos (mejora 7.5).
 """
 
 from datetime import date
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -14,6 +13,7 @@ from app.servicios.transferencias import (
     registrar_transferencia, registrar_ingreso_externo,
     listar_ingresos_externos, anular_ingreso_externo,
 )
+from app.decimales import DineroEntrada
 
 router = APIRouter(tags=["transferencias"])
 
@@ -21,7 +21,7 @@ router = APIRouter(tags=["transferencias"])
 class TransferenciaEntrada(BaseModel):
     id_cuenta_origen: int
     id_cuenta_destino: int
-    monto: Decimal
+    monto: DineroEntrada
     descripcion: str
     fecha: date | None = None
 
@@ -48,7 +48,7 @@ def crear_transferencia(datos: TransferenciaEntrada, sesion: Session = Depends(g
 
 class IngresoExternoEntrada(BaseModel):
     id_cuenta_destino: int
-    monto: Decimal
+    monto: DineroEntrada
     descripcion: str
     fecha: date | None = None
 

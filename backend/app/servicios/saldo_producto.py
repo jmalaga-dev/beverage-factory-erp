@@ -14,10 +14,13 @@ de que un total corriente se desincronice del dato real (mismo criterio que
 "no duplicar" usado en 1.4 y en el resto del proyecto).
 """
 
+from decimal import Decimal
+
 from app.models import (
     Produccion, Detalle_Venta, Venta, Producto_Terminado, Movimiento_Inventario,
 )
 from app.config import REPARTO_VENTA_FABRICA
+from app.decimales import a_dinero, repartir
 
 
 def dividir_ingreso(saldo_actual, ingreso, pct_fabrica=None):
@@ -25,7 +28,14 @@ def dividir_ingreso(saldo_actual, ingreso, pct_fabrica=None):
     producto (mejora 2.C). Mientras el producto no recuperó su inversión
     (saldo < 0), el 100% va a Fábrica hasta llegar a 0; el excedente (y todo el
     ingreso si el saldo ya es >= 0) se reparte pct_fabrica a Fábrica y el resto
-    a Casa. Devuelve (a_fabrica, a_casa). No toca la BD."""
+    a Casa. Devuelve (a_fabrica, a_casa). No toca la BD.
+
+    Las dos partes vienen ya en centavos: la de Fábrica se redondea y la de
+    Casa sale POR DIFERENCIA, así que las dos suman exactamente el ingreso y
+    ninguna de las dos cuentas hereda un tercer decimal. Multiplicar por 0,70
+    da un decimal de más apenas el ingreso tiene centavos (100,55 x 0,70 =
+    70,385), y el saldo de una cuenta es un acumulado: ese medio centavo se
+    quedaría pegado para siempre."""
     if pct_fabrica is None:
         pct_fabrica = REPARTO_VENTA_FABRICA
     if saldo_actual >= 0:
@@ -37,7 +47,8 @@ def dividir_ingreso(saldo_actual, ingreso, pct_fabrica=None):
         else:
             remanente = ingreso - faltante
             a_fabrica = faltante + remanente * pct_fabrica
-    a_casa = ingreso - a_fabrica
+    a_fabrica = a_dinero(a_fabrica)
+    a_casa = a_dinero(ingreso) - a_fabrica
     return a_fabrica, a_casa
 
 
@@ -102,20 +113,29 @@ def _ingresos_por_producto(sesion, fecha_corte=None):
     )
     if fecha_corte is not None:
         filas = filas.filter(Venta.Fecha_Venta <= fecha_corte)
-    filas = filas.all()
+    # Orden explicito: el taxi se reparte por diferencia (la ultima linea
+    # absorbe el resto), asi que el resultado depende del orden en que se
+    # recorren las lineas de una venta. Sin ORDER BY, el que devuelva el motor
+    # podria cambiar entre consultas y mover un centavo de un producto a otro.
+    filas = filas.order_by(Detalle_Venta.Id_Detalle_Venta).all()
 
-    # Botellas totales por venta, para prorratear su taxi uniforme por botella.
-    botellas_por_venta = {}
-    for detalle, venta, _p in filas:
-        botellas_por_venta[venta.Id_Venta] = botellas_por_venta.get(venta.Id_Venta, 0) + (detalle.Cantidad_Venta or 0)
+    # Lineas agrupadas por venta: el taxi de una venta se reparte entre TODAS
+    # sus lineas a la vez, con el mismo criterio con el que se repartio al
+    # registrarla (ver repartir() en decimales.py y ventas.py), para que este
+    # recalculo devuelva lo que de verdad entro a las cuentas.
+    lineas_por_venta = {}
+    for detalle, venta, produccion in filas:
+        lineas_por_venta.setdefault(venta.Id_Venta, (venta, []))[1].append((detalle, produccion))
 
     acum = {}
-    for detalle, venta, produccion in filas:
-        cantidad = detalle.Cantidad_Venta or 0
-        total_botellas = botellas_por_venta.get(venta.Id_Venta, 0)
-        taxi_por_botella = (venta.Taxi_Venta or 0) / total_botellas if total_botellas > 0 else 0
-        ingreso_neto = cantidad * ((detalle.Precio_Venta_Real or 0) - taxi_por_botella)
-        acum[produccion.Id_Producto_Terminado] = acum.get(produccion.Id_Producto_Terminado, 0) + ingreso_neto
+    for venta, lineas in lineas_por_venta.values():
+        cantidades = [d.Cantidad_Venta or Decimal(0) for d, _p in lineas]
+        taxi_por_linea = repartir(venta.Taxi_Venta or 0, cantidades)
+        for (detalle, produccion), taxi_linea in zip(lineas, taxi_por_linea):
+            bruto = a_dinero((detalle.Cantidad_Venta or 0) * (detalle.Precio_Venta_Real or 0))
+            ingreso_neto = bruto - taxi_linea
+            pid = produccion.Id_Producto_Terminado
+            acum[pid] = acum.get(pid, 0) + ingreso_neto
     return acum
 
 

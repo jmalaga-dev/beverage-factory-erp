@@ -4,7 +4,7 @@ import SelectorBuscable from '../componentes/SelectorBuscable'
 import TablaFiltrable from '../componentes/TablaFiltrable'
 import InputCalculo from '../componentes/InputCalculo'
 import { useFechaGlobal } from '../componentes/FechaGlobal'
-import { fmtMoneda } from '../formato'
+import { fmtBs, fmtMoneda } from '../formato'
 import { evaluar } from '../calculo'
 
 // Deudas y amortizacion (mejoras 7.0 y 7.3). Tres acciones:
@@ -82,12 +82,12 @@ function PaginaDeudas() {
     if (Number.isNaN(montoPagoNum)) { setMensaje('El monto no es una operación válida'); return }
     const deuda = deudas.find((d) => d.id_deuda === parseInt(idDeudaPago))
     if (deuda && montoPagoNum > deuda.saldo) {
-      setMensaje(`El pago supera el saldo de la deuda (${deuda.saldo} Bs)`)
+      setMensaje(`El pago supera el saldo de la deuda (${fmtBs(deuda.saldo)})`)
       return
     }
     const cuenta = cuentas.find((c) => c.id_cuenta === parseInt(idCuentaPago))
     if (cuenta && montoPagoNum > cuenta.saldo) {
-      setMensaje(`Saldo insuficiente: la cuenta tiene ${cuenta.saldo} Bs`)
+      setMensaje(`Saldo insuficiente: la cuenta tiene ${fmtBs(cuenta.saldo)}`)
       return
     }
     apiPost('/deudas/pago', {
@@ -136,7 +136,7 @@ function PaginaDeudas() {
           valor={idCuentaPrestamo}
           onCambiar={setIdCuentaPrestamo}
           obtenerId={(c) => c.id_cuenta}
-          obtenerTexto={(c) => `${c.nombre} (saldo: ${c.saldo})`}
+          obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
           placeholder="-- Cuenta a dónde entra --"
         />
         <button onClick={registrarPrestamo}>Registrar préstamo</button>
@@ -149,7 +149,7 @@ function PaginaDeudas() {
           valor={idDeudaPago}
           onCambiar={setIdDeudaPago}
           obtenerId={(d) => d.id_deuda}
-          obtenerTexto={(d) => `${d.descripcion} (saldo: ${d.saldo})`}
+          obtenerTexto={(d) => `${d.descripcion} (saldo: ${fmtBs(d.saldo)})`}
           placeholder="-- Deuda a pagar --"
         />
         <InputCalculo value={montoPago} onChange={setMontoPago} placeholder="Monto" decimales={2} />
@@ -158,7 +158,7 @@ function PaginaDeudas() {
           valor={idCuentaPago}
           onCambiar={setIdCuentaPago}
           obtenerId={(c) => c.id_cuenta}
-          obtenerTexto={(c) => `${c.nombre} (saldo: ${c.saldo})`}
+          obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
           placeholder="-- Cuenta de dónde sale --"
         />
         <button onClick={registrarPago}>Registrar pago</button>

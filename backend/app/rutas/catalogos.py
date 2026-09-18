@@ -18,7 +18,6 @@ Edicion / deshabilitar / borrar (mejora 6.1):
     deshabilitar. Asi se respeta la inmutabilidad del historico.
 """
 
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, field_validator
@@ -44,6 +43,7 @@ from app.models import (
     Registro_Trabajador,
     Trabajador,
 )
+from app.decimales import CantidadEntrada, DineroEntrada
 
 router = APIRouter(tags=["catalogos"])
 
@@ -325,8 +325,8 @@ def listar_trabajadores(sesion: Session = Depends(get_sesion)):
 
 class TrabajadorEntrada(BaseModel):
     nombre: str
-    pago: Decimal
-    horas_base: Decimal | None = None
+    pago: DineroEntrada
+    horas_base: CantidadEntrada | None = None
     habilitado: bool = True
 
 
@@ -344,8 +344,8 @@ def crear_trabajador(datos: TrabajadorEntrada, sesion: Session = Depends(get_ses
 
 class TrabajadorEdicion(BaseModel):
     nombre: str | None = None
-    pago: Decimal | None = None
-    horas_base: Decimal | None = None
+    pago: DineroEntrada | None = None
+    horas_base: CantidadEntrada | None = None
 
 
 @router.patch("/trabajadores/{id_trabajador}")
@@ -414,7 +414,7 @@ def listar_productos_terminados(sesion: Session = Depends(get_sesion)):
 
 class ProductoTerminadoEntrada(BaseModel):
     descripcion: str
-    precio_recomendado: Decimal | None = None
+    precio_recomendado: DineroEntrada | None = None
     botellas_por_paquete: int | None = None
 
     @field_validator("botellas_por_paquete")
@@ -439,7 +439,7 @@ def crear_producto_terminado(datos: ProductoTerminadoEntrada, sesion: Session = 
 
 class ProductoTerminadoEdicion(BaseModel):
     descripcion: str | None = None
-    precio_recomendado: Decimal | None = None
+    precio_recomendado: DineroEntrada | None = None
     botellas_por_paquete: int | None = None
 
     @field_validator("botellas_por_paquete")
@@ -505,7 +505,7 @@ def listar_productos_intermedios(sesion: Session = Depends(get_sesion)):
 
 class ProductoIntermedioEntrada(BaseModel):
     descripcion: str
-    litros: Decimal | None = None
+    litros: CantidadEntrada | None = None
     unidad: str | None = None
 
     @field_validator("unidad")
@@ -530,7 +530,7 @@ def crear_producto_intermedio(datos: ProductoIntermedioEntrada, sesion: Session 
 
 class ProductoIntermedioEdicion(BaseModel):
     descripcion: str | None = None
-    litros: Decimal | None = None
+    litros: CantidadEntrada | None = None
     unidad: str | None = None
 
     @field_validator("unidad")
@@ -688,7 +688,7 @@ def listar_gastos_extra(sesion: Session = Depends(get_sesion)):
 
 class GastoExtraEntrada(BaseModel):
     descripcion: str
-    precio_mensual: Decimal
+    precio_mensual: DineroEntrada
 
 
 @router.post("/gastos-extra")
@@ -703,7 +703,7 @@ def crear_gasto_extra(datos: GastoExtraEntrada, sesion: Session = Depends(get_se
 
 class GastoExtraEdicion(BaseModel):
     descripcion: str | None = None
-    precio_mensual: Decimal | None = None
+    precio_mensual: DineroEntrada | None = None
 
 
 @router.patch("/gastos-extra/{id_gasto}")

@@ -5,7 +5,7 @@ import InputCalculo from '../componentes/InputCalculo'
 import TablaFiltrable from '../componentes/TablaFiltrable'
 import { useFechaGlobal } from '../componentes/FechaGlobal'
 import { evaluar } from '../calculo'
-import { fmtMoneda } from '../formato'
+import { fmtBs, fmtMoneda } from '../formato'
 
 function PaginaTransferencias() {
   const { fechaParaEnviar } = useFechaGlobal()
@@ -55,7 +55,7 @@ function PaginaTransferencias() {
 
     const origen = cuentas.find((c) => c.id_cuenta === parseInt(idOrigen))
     if (origen && montoNum > origen.saldo) {
-      setMensajeTransferencia(`Saldo insuficiente: la cuenta tiene ${origen.saldo} Bs y la transferencia es de ${montoNum} Bs`)
+      setMensajeTransferencia(`Saldo insuficiente: la cuenta tiene ${fmtBs(origen.saldo)} y la transferencia es de ${fmtBs(montoNum)}`)
       return
     }
 
@@ -112,7 +112,7 @@ function PaginaTransferencias() {
           valor={idOrigen}
           onCambiar={setIdOrigen}
           obtenerId={(c) => c.id_cuenta}
-          obtenerTexto={(c) => `${c.nombre} (saldo: ${c.saldo})`}
+          obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
           placeholder="-- Cuenta de dónde sale --"
         />
         <SelectorBuscable
@@ -120,7 +120,7 @@ function PaginaTransferencias() {
           valor={idDestino}
           onCambiar={setIdDestino}
           obtenerId={(c) => c.id_cuenta}
-          obtenerTexto={(c) => `${c.nombre} (saldo: ${c.saldo})`}
+          obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
           placeholder="-- Cuenta a dónde entra --"
         />
         <button onClick={registrarTransferencia}>Transferir</button>
@@ -137,7 +137,7 @@ function PaginaTransferencias() {
           valor={idCuentaIngreso}
           onCambiar={setIdCuentaIngreso}
           obtenerId={(c) => c.id_cuenta}
-          obtenerTexto={(c) => `${c.nombre} (saldo: ${c.saldo})`}
+          obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
           placeholder="-- Cuenta a dónde entra --"
         />
         <button onClick={registrarIngresoExterno}>Registrar ingreso</button>

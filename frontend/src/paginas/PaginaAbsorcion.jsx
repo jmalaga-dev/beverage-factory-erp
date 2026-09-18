@@ -3,7 +3,7 @@ import { apiGet, apiPost } from '../api'
 import SelectorBuscable from '../componentes/SelectorBuscable'
 import InputCalculo from '../componentes/InputCalculo'
 import { useFechaGlobal } from '../componentes/FechaGlobal'
-import { fmtNumero, fmtMoneda } from '../formato'
+import { fmtBs, fmtMoneda, fmtNumero } from '../formato'
 import { evaluar } from '../calculo'
 
 // Absorcion de costos indirectos por botella (mejora 1.4). Se registran
@@ -45,7 +45,7 @@ function PaginaAbsorcion() {
     if (botellas !== '' && Number.isNaN(botellasNum)) { setMensaje('Las botellas estimadas no son una operación válida'); return }
     const cuenta = cuentas.find((c) => c.id_cuenta === parseInt(idCuenta))
     if (cuenta && costoNum > cuenta.saldo) {
-      setMensaje(`Saldo insuficiente: la cuenta tiene ${cuenta.saldo} Bs`)
+      setMensaje(`Saldo insuficiente: la cuenta tiene ${fmtBs(cuenta.saldo)}`)
       return
     }
     apiPost(`/${endpoint}`, {
@@ -84,7 +84,7 @@ function PaginaAbsorcion() {
           valor={idCuenta}
           onCambiar={setIdCuenta}
           obtenerId={(c) => c.id_cuenta}
-          obtenerTexto={(c) => `${c.nombre} (saldo: ${c.saldo})`}
+          obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
           placeholder="-- Cuenta de dónde sale --"
         />
         <InputCalculo

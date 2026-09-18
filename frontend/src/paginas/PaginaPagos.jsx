@@ -4,6 +4,7 @@ import SelectorBuscable from '../componentes/SelectorBuscable'
 import InputCalculo from '../componentes/InputCalculo'
 import { useFechaGlobal } from '../componentes/FechaGlobal'
 import { evaluar } from '../calculo'
+import { fmtBs } from '../formato'
 
 function PaginaPagos() {
   const { fechaParaEnviar } = useFechaGlobal()
@@ -53,7 +54,7 @@ function PaginaPagos() {
     if (Number.isNaN(montoRealNum)) { setMensaje('El monto no es una operación válida'); return }
     const cuenta = cuentas.find((c) => c.id_cuenta === parseInt(idCuenta))
     if (cuenta && montoRealNum > cuenta.saldo) {
-      setMensaje(`Saldo insuficiente: la cuenta tiene ${cuenta.saldo} Bs y el pago es de ${montoRealNum} Bs`)
+      setMensaje(`Saldo insuficiente: la cuenta tiene ${fmtBs(cuenta.saldo)} y el pago es de ${fmtBs(montoRealNum)}`)
       return
     }
 
@@ -84,7 +85,7 @@ function PaginaPagos() {
           valor={idTrabajador}
           onCambiar={elegirTrabajador}
           obtenerId={(t) => t.id_trabajador}
-          obtenerTexto={(t) => `${t.nombre}${t.habilitado ? '' : ' (deshabilitado)'} — debe ${t.monto_sugerido} Bs`}
+          obtenerTexto={(t) => `${t.nombre}${t.habilitado ? '' : ' (deshabilitado)'} — debe ${fmtBs(t.monto_sugerido)}`}
           placeholder="-- Trabajador --"
         />
       </div>
@@ -103,7 +104,7 @@ function PaginaPagos() {
               valor={idCuenta}
               onCambiar={setIdCuenta}
               obtenerId={(c) => c.id_cuenta}
-              obtenerTexto={(c) => `${c.nombre} (saldo: ${c.saldo})`}
+              obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
               placeholder="-- Cuenta de dónde sale --"
             />
             <button onClick={pagar}>PAGAR</button>

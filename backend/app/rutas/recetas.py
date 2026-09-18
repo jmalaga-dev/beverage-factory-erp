@@ -12,6 +12,7 @@ from sqlalchemy.orm import Session
 from app.dependencias import get_sesion
 from app.models import Receta, Receta_Detalle, Producto_Intermedio, Producto_Terminado, Materia_Prima
 from app.servicios.recetas import aplicar_receta
+from app.decimales import CantidadEntrada
 
 router = APIRouter(tags=["recetas"])
 
@@ -67,14 +68,14 @@ def listar_recetas(sesion: Session = Depends(get_sesion)):
 class DetalleEntrada(BaseModel):
     tipo: str          # MP / INTERMEDIO
     id_insumo: int
-    cantidad: Decimal
+    cantidad: CantidadEntrada
 
 
 class RecetaEntrada(BaseModel):
     tipo: str = "INTERMEDIO"   # INTERMEDIO / TERMINADO
     id_producto: int           # id del intermedio o terminado, segun tipo
     nombre: str | None = None
-    rendimiento: Decimal
+    rendimiento: CantidadEntrada
     detalles: list[DetalleEntrada]
 
 

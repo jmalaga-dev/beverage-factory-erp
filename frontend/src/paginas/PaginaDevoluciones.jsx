@@ -3,7 +3,7 @@ import { apiGet, apiPost } from '../api'
 import SelectorBuscable from '../componentes/SelectorBuscable'
 import InputCalculo from '../componentes/InputCalculo'
 import { useFechaGlobal } from '../componentes/FechaGlobal'
-import { fmtNumero, fmtMoneda } from '../formato'
+import { fmtBs, fmtMoneda, fmtNumero } from '../formato'
 import { fusionar } from '../insumos'
 import { evaluar } from '../calculo'
 
@@ -40,7 +40,7 @@ function InsumosNuevos({ lotesCompra, jornadas, value, onChange }) {
       <div>
         <SelectorBuscable opciones={lotesCompra} valor={mpLote} onCambiar={setMpLote}
           obtenerId={(l) => l.id_compra}
-          obtenerTexto={(l) => `${l.nombre_materia} - Lote ${l.id_compra} (rest: ${l.cantidad_restante})`}
+          obtenerTexto={(l) => `${l.nombre_materia} - Lote ${l.id_compra} (rest: ${fmtNumero(l.cantidad_restante)})`}
           placeholder="-- Lote MP --" />
         <InputCalculo value={mpCant} onChange={setMpCant} placeholder="Cantidad" width="6rem" />
         <button onClick={agregarMP}>+ MP</button>
@@ -55,7 +55,7 @@ function InsumosNuevos({ lotesCompra, jornadas, value, onChange }) {
       <div>
         <SelectorBuscable opciones={jornadas} valor={trabJor} onCambiar={setTrabJor}
           obtenerId={(j) => j.id_jornada}
-          obtenerTexto={(j) => `${j.nombre_trabajador} - ${j.fecha} (quedan ${j.horas_restantes}h)`}
+          obtenerTexto={(j) => `${j.nombre_trabajador} - ${j.fecha} (quedan ${fmtNumero(j.horas_restantes)}h)`}
           placeholder="-- Jornada --" />
         <InputCalculo value={trabHoras} onChange={setTrabHoras} placeholder="Horas" width="6rem" />
         <button onClick={agregarTrab}>+ Trabajo</button>
@@ -149,7 +149,7 @@ function PaginaDevoluciones() {
     const montoNum = evaluar(devMonto)
     if (devMonto === '' || Number.isNaN(montoNum) || montoNum < 0) { setMsgDev('Indica el monto del reembolso (0 si no devuelves dinero)'); return }
     if (lineaVenta && cantNum > lineaVenta.cantidad) {
-      setMsgDev(`En esa venta se vendieron ${lineaVenta.cantidad} de ese lote; no puedes devolver más`); return
+      setMsgDev(`En esa venta se vendieron ${fmtNumero(lineaVenta.cantidad)} de ese lote; no puedes devolver más`); return
     }
     const botellasNum = evaluar(devBotellas)
     const repProducidaNum = evaluar(devRepProducida)
@@ -175,7 +175,7 @@ function PaginaDevoluciones() {
     }
     apiPost('/devoluciones', body)
       .then((d) => {
-        setMsgDev('Devolución registrada' + (d.id_produccion_nuevo ? ` — lote nuevo ${d.id_produccion_nuevo} (costo ${d.costo_unitario_nuevo} Bs)` : ''))
+        setMsgDev('Devolución registrada' + (d.id_produccion_nuevo ? ` — lote nuevo ${d.id_produccion_nuevo} (costo ${fmtBs(d.costo_unitario_nuevo)})` : ''))
         setIdVenta(''); setDetalleVenta(null); setLineaSel(''); setDevLote(''); setDevCantidad('')
         setDevMonto(''); setDevMotivo(''); setDevBotellas(''); setDevRepProducida(''); setDevRepInsumos(INSUMOS_VACIO)
         cargar()
@@ -191,7 +191,7 @@ function PaginaDevoluciones() {
     if (dirProducida === '' || Number.isNaN(dirProdNum) || dirProdNum <= 0) { setMsgDir('Indica cuántas botellas produce'); return }
     if (dirProdNum > dirCantNum) { setMsgDir('El reproceso no puede producir más de lo que consume'); return }
     const origen = lotesTerm.find((l) => l.id_produccion === parseInt(dirLote))
-    if (origen && dirCantNum > origen.cantidad_restante) { setMsgDir(`Ese lote solo tiene ${origen.cantidad_restante}`); return }
+    if (origen && dirCantNum > origen.cantidad_restante) { setMsgDir(`Ese lote solo tiene ${fmtNumero(origen.cantidad_restante)}`); return }
     apiPost('/reprocesos', {
       id_produccion_origen: parseInt(dirLote),
       cantidad: dirCantNum,
@@ -201,7 +201,7 @@ function PaginaDevoluciones() {
       fecha: fechaParaEnviar,
     })
       .then((d) => {
-        setMsgDir(`Reproceso registrado — lote nuevo ${d.id_produccion_nuevo} (costo ${d.costo_unitario} Bs)`)
+        setMsgDir(`Reproceso registrado — lote nuevo ${d.id_produccion_nuevo} (costo ${fmtBs(d.costo_unitario)})`)
         setDirLote(''); setDirCantidad(''); setDirProducida(''); setDirInsumos(INSUMOS_VACIO)
         cargar()
       })
@@ -232,12 +232,12 @@ function PaginaDevoluciones() {
                 es lo que se le reembolsa. El taxi ya se pagó y no vuelve. */}
             <SelectorBuscable opciones={ventas} valor={idVenta} onCambiar={elegirVenta}
               obtenerId={(v) => v.id_venta}
-              obtenerTexto={(v) => `Venta ${v.id_venta} - ${v.cliente} (${v.fecha}, ${fmtMoneda(v.bruto ?? v.total)} Bs)`}
+              obtenerTexto={(v) => `Venta ${v.id_venta} - ${v.cliente} (${v.fecha}, ${fmtBs(v.bruto ?? v.total)})`}
               placeholder="-- Venta --" />
             {detalleVenta && (
               <SelectorBuscable opciones={detalleVenta.lineas} valor={lineaSel} onCambiar={elegirLinea}
                 obtenerId={(l) => l.id_produccion}
-                obtenerTexto={(l) => `${l.nombre_producto} - Lote ${l.id_produccion} (vendidas ${l.cantidad} a ${fmtMoneda(l.precio_real)} Bs)`}
+                obtenerTexto={(l) => `${l.nombre_producto} - Lote ${l.id_produccion} (vendidas ${fmtNumero(l.cantidad)} a ${fmtBs(l.precio_real)})`}
                 placeholder="-- Línea de la venta --" />
             )}
           </div>
@@ -248,7 +248,7 @@ function PaginaDevoluciones() {
           <div style={{ margin: '0.4rem 0' }}>
             <SelectorBuscable opciones={lotesTerm} valor={devLote} onCambiar={setDevLote}
               obtenerId={(l) => l.id_produccion}
-              obtenerTexto={(l) => `${l.descripcion} - Lote ${l.id_produccion} (rest: ${l.cantidad_restante}, costo ${l.costo_unitario})`}
+              obtenerTexto={(l) => `${l.descripcion} - Lote ${l.id_produccion} (rest: ${fmtNumero(l.cantidad_restante)}, costo ${fmtBs(l.costo_unitario)})`}
               placeholder="-- Lote devuelto --" />
           </div>
         )}
@@ -319,7 +319,7 @@ function PaginaDevoluciones() {
         <div style={{ margin: '0.4rem 0' }}>
           <SelectorBuscable opciones={lotesTerm} valor={dirLote} onCambiar={setDirLote}
             obtenerId={(l) => l.id_produccion}
-            obtenerTexto={(l) => `${l.descripcion} - Lote ${l.id_produccion} (rest: ${l.cantidad_restante}, costo ${l.costo_unitario})`}
+            obtenerTexto={(l) => `${l.descripcion} - Lote ${l.id_produccion} (rest: ${fmtNumero(l.cantidad_restante)}, costo ${fmtBs(l.costo_unitario)})`}
             placeholder="-- Lote a reprocesar --" />
         </div>
         <div style={{ margin: '0.4rem 0' }}>

@@ -5,7 +5,6 @@ escenarios de liquidez en el balance. Tipo_Bien es un catalogo simple
 para clasificarlos.
 """
 
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -14,6 +13,7 @@ from sqlalchemy.orm import Session
 from app.config import CATEGORIAS_TIPO_BIEN
 from app.dependencias import get_sesion
 from app.models import Activo, Tipo_Bien
+from app.decimales import DineroEntrada
 
 router = APIRouter(tags=["activos"])
 
@@ -90,7 +90,7 @@ def listar_activos(sesion: Session = Depends(get_sesion)):
 
 class ActivoEntrada(BaseModel):
     descripcion: str
-    valor: Decimal
+    valor: DineroEntrada
     id_tipo_bien: int
 
 
@@ -114,7 +114,7 @@ def crear_activo(datos: ActivoEntrada, sesion: Session = Depends(get_sesion)):
 
 class ActivoEdicion(BaseModel):
     descripcion: str | None = None
-    valor: Decimal | None = None
+    valor: DineroEntrada | None = None
     id_tipo_bien: int | None = None
 
 

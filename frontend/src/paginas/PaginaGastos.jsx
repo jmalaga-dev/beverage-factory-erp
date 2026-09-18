@@ -2,8 +2,10 @@ import { useState, useEffect } from 'react'
 import { apiGet, apiPost } from '../api'
 import SelectorBuscable from '../componentes/SelectorBuscable'
 import InputCalculo from '../componentes/InputCalculo'
+import TablaFiltrable from '../componentes/TablaFiltrable'
 import { useFechaGlobal } from '../componentes/FechaGlobal'
-import { fmtMoneda } from '../formato'
+import { fmtBs, fmtMoneda } from '../formato'
+import { hoyISO, haceDiasISO } from '../fechas'
 import { evaluar } from '../calculo'
 import { textoTramos, estaPartida, esExterna } from '../tramos'
 
@@ -38,12 +40,36 @@ function PaginaGastos() {
   const [lotePreviewError, setLotePreviewError] = useState('')
   const [loteMensaje, setLoteMensaje] = useState('')
 
+  // ----- Historial de gastos ya registrados. Antes esta pantalla solo
+  // escribia: para saber si un gasto ya estaba cargado habia que abrir la base
+  // a mano. Se pide un RANGO al backend (no el historial completo, que son
+  // miles de filas) y por defecto se trae el ultimo mes, que es el periodo
+  // sobre el que se pregunta en la practica. Dentro de la tabla hay otro
+  // filtro por fechas para recortar todavia mas sin volver a pedir. -----
+  const [gastos, setGastos] = useState([])
+  const [histDesde, setHistDesde] = useState(haceDiasISO(30))
+  const [histHasta, setHistHasta] = useState(hoyISO())
+  const [histError, setHistError] = useState('')
+
+  function cargarHistorial() {
+    const params = new URLSearchParams()
+    if (histDesde) params.set('desde', histDesde)
+    if (histHasta) params.set('hasta', histHasta)
+    apiGet(`/gastos?${params}`)
+      .then((r) => { setGastos(r); setHistError('') })
+      .catch((e) => { setGastos([]); setHistError(e.message) })
+  }
+
   function cargar() {
     apiGet('/cuentas').then(setCuentas).catch(console.error)
     apiGet('/grupos').then(setGrupos).catch(console.error)
+    cargarHistorial()
   }
 
   useEffect(() => { cargar() }, [])
+  // Cambiar el rango vuelve a pedir: es el filtro "grueso", el que decide
+  // cuantas filas viajan.
+  useEffect(() => { cargarHistorial() }, [histDesde, histHasta])
 
   function agregarLineaLote() {
     if (loteDescripcion.trim() === '' || loteMonto === '') {
@@ -85,6 +111,10 @@ function PaginaGastos() {
   // Suma total en vivo
   const loteTotalGeneral = loteLineas.reduce((s, l) => s + l.monto, 0)
 
+  // Total de lo que trajo el historial. Derivado, nunca estado: la tabla
+  // muestra además el total de lo que quede visible tras sus propios filtros.
+  const totalHistorial = gastos.reduce((s, g) => s + g.monto, 0)
+
   // Preview en vivo: de que cuenta sale cada linea, segun el tipo elegido
   useEffect(() => {
     if (loteLineas.length === 0) {
@@ -110,7 +140,7 @@ function PaginaGastos() {
         setLoteMensaje(r.mensaje || 'Gastos registrados correctamente')
         setLoteLineas([])
         setLotePreview(null)
-        cargar()   // recargar cuentas (el saldo cambió)
+        cargar()   // recargar cuentas (el saldo cambió) y el historial
       })
       .catch((e) => setLoteMensaje(e.message))
   }
@@ -128,7 +158,7 @@ function PaginaGastos() {
     // no hace falta que tenga saldo. Solo se valida saldo en un gasto normal.
     const cuenta = cuentas.find((c) => c.id_cuenta === parseInt(idCuenta))
     if (!pagadoExterno && cuenta && montoNum > cuenta.saldo) {
-      setMensaje(`Saldo insuficiente: la cuenta tiene ${cuenta.saldo} Bs y el gasto es de ${montoNum} Bs`)
+      setMensaje(`Saldo insuficiente: la cuenta tiene ${fmtBs(cuenta.saldo)} y el gasto es de ${fmtBs(montoNum)}`)
       return
     }
 
@@ -148,7 +178,7 @@ function PaginaGastos() {
         setIdGrupo('')
         setPagadoExterno(false)
         setQuienPago('')
-        cargar()   // recargar cuentas (el saldo cambió)
+        cargar()   // recargar cuentas (el saldo cambió) y el historial
       })
       .catch((e) => setMensaje(e.message))
   }
@@ -165,7 +195,7 @@ function PaginaGastos() {
           valor={idCuenta}
           onCambiar={setIdCuenta}
           obtenerId={(c) => c.id_cuenta}
-          obtenerTexto={(c) => `${c.nombre} (saldo: ${c.saldo})`}
+          obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
           placeholder="-- Cuenta de dónde sale --"
         />
         <SelectorBuscable
@@ -319,6 +349,50 @@ function PaginaGastos() {
         </button>
         {loteMensaje && <p>{loteMensaje}</p>}
       </div>
+
+      {/* Historial de gastos registrados. Plegable como el resto de las tablas
+          largas, con el rango de fechas arriba (lo que se le pide al backend) y
+          el filtro por fechas de la tabla adentro (para recortar sin volver a
+          pedir). Una línea que se pagó entre las dos billeteras aparece como
+          dos filas: son dos movimientos, y así se ve cuánto salió de cada una. */}
+      <h2>Gastos ya registrados</h2>
+      <p style={{ fontSize: '0.85em', color: '#666', marginTop: 0 }}>
+        Para responder «¿ya cargué este gasto?» sin salir de la app. Se trae el
+        rango de fechas que elijas (por defecto el último mes); no todo el
+        historial, que son miles de filas. No incluye pagos de compras, pagos a
+        trabajadores ni servicios del mes: esos tienen su propia pantalla.
+      </p>
+      <div style={{ margin: '0.5rem 0' }}>
+        <label>
+          Traer desde:{' '}
+          <input type="date" value={histDesde} onChange={(e) => setHistDesde(e.target.value)} />
+        </label>
+        <label style={{ marginLeft: '0.5rem' }}>
+          hasta:{' '}
+          <input type="date" value={histHasta} onChange={(e) => setHistHasta(e.target.value)} />
+        </label>
+        <button style={{ marginLeft: '0.5rem' }} onClick={cargarHistorial}>Actualizar</button>
+        <span style={{ marginLeft: '0.5rem', color: '#557', fontSize: '0.85em' }}>
+          total del rango: <strong>{fmtMoneda(totalHistorial)} Bs</strong>
+        </span>
+      </div>
+      {histError && <p style={{ color: '#a00' }}>{histError}</p>}
+      <TablaFiltrable
+        titulo="Gastos del rango"
+        filas={gastos}
+        claveOrden="fecha"
+        orden="desc"
+        claveFecha="fecha"
+        abiertoInicial={true}
+        columnas={[
+          { key: 'fecha', label: 'Fecha' },
+          { key: 'descripcion', label: 'En qué se gastó' },
+          { key: 'monto', label: 'Monto', formato: (v) => fmtMoneda(v) },
+          { key: 'grupo', label: 'Grupo' },
+          { key: 'cuenta', label: 'Cuenta' },
+        ]}
+        totales={['monto']}
+      />
     </div>
   )
 }

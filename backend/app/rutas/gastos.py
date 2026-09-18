@@ -3,22 +3,24 @@ Rutas de gastos operativos (salidas de dinero de una cuenta).
 """
 
 from datetime import date
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.dependencias import get_sesion
-from app.servicios.gastos import registrar_gasto, registrar_gasto_cubierto_externo
+from app.servicios.gastos import (
+    listar_gastos, registrar_gasto, registrar_gasto_cubierto_externo,
+)
 from app.servicios.gastos_lote import previsualizar_gastos_lote, registrar_gastos_lote
+from app.decimales import DineroEntrada
 
 router = APIRouter(tags=["gastos"])
 
 
 class GastoEntrada(BaseModel):
     id_cuenta: int
-    monto: Decimal
+    monto: DineroEntrada
     descripcion: str
     id_grupo: int | None = None
     fecha: date | None = None
@@ -60,7 +62,7 @@ def crear_gasto(datos: GastoEntrada, sesion: Session = Depends(get_sesion)):
 
 
 class LineaGastoLote(BaseModel):
-    monto: Decimal
+    monto: DineroEntrada
     descripcion: str
     id_grupo: int | None = None
     # Pagado por otra persona (bloque D): no sale de ninguna cuenta propia y
@@ -140,3 +142,23 @@ def crear_gastos_lote(datos: GastosLoteEntrada, sesion: Session = Depends(get_se
         }
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
+
+
+@router.get("/gastos")
+def listar_gastos_ruta(
+    desde: date | None = None,
+    hasta: date | None = None,
+    sesion: Session = Depends(get_sesion),
+):
+    """Historial de gastos, opcionalmente entre dos fechas (inclusivas).
+
+    Sin esta consulta la pantalla de gastos solo escribia y no habia forma de
+    ver desde la app que se habia cargado. El rango es lo que la vuelve usable:
+    el historial completo son miles de filas, y la pregunta real ("¿ya cargue
+    los gastos de esta semana?") siempre es sobre unos pocos dias.
+    """
+    filas = listar_gastos(sesion, desde=desde, hasta=hasta)
+    return [
+        {**f, "fecha": f["fecha"].isoformat(), "monto": float(f["monto"])}
+        for f in filas
+    ]

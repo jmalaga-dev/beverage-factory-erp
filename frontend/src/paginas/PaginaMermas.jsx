@@ -4,7 +4,7 @@ import SelectorBuscable from '../componentes/SelectorBuscable'
 import TablaFiltrable from '../componentes/TablaFiltrable'
 import InputCalculo from '../componentes/InputCalculo'
 import { useFechaGlobal } from '../componentes/FechaGlobal'
-import { fmtNumero } from '../formato'
+import { fmtBs, fmtNumero } from '../formato'
 import { evaluar } from '../calculo'
 
 function PaginaMermas() {
@@ -109,13 +109,13 @@ function PaginaMermas() {
   // Los lotes del origen elegido (para el desplegable)
   function lotesDelOrigen() {
     if (origen === 'COMPRA') return lotesMP.map((l) => ({
-      id: l.id_compra, texto: `${l.nombre_materia} - Lote ${l.id_compra} (rest: ${l.cantidad_restante})`
+      id: l.id_compra, texto: `${l.nombre_materia} - Lote ${l.id_compra} (rest: ${fmtNumero(l.cantidad_restante)})`
     }))
     if (origen === 'PRODUCCION_INTERMEDIO') return lotesInt.map((l) => ({
-      id: l.id_produccion_intermedio, texto: `${l.descripcion} - Lote ${l.id_produccion_intermedio} (rest: ${l.cantidad_restante})`
+      id: l.id_produccion_intermedio, texto: `${l.descripcion} - Lote ${l.id_produccion_intermedio} (rest: ${fmtNumero(l.cantidad_restante)})`
     }))
     return lotesTerm.map((l) => ({
-      id: l.id_produccion, texto: `${l.descripcion} - Lote ${l.id_produccion} (rest: ${l.cantidad_restante})`
+      id: l.id_produccion, texto: `${l.descripcion} - Lote ${l.id_produccion} (rest: ${fmtNumero(l.cantidad_restante)})`
     }))
   }
 
@@ -231,9 +231,9 @@ function PaginaMermas() {
             <div style={{ marginTop: '0.4rem' }}>
               <span>
                 Costo a absorber:{' '}
-                <strong>{costoAbsorber > 0 ? costoAbsorber.toFixed(2) : '—'} Bs</strong>
+                <strong>{costoAbsorber > 0 ? fmtBs(costoAbsorber) : '—'}</strong>
                 {botellasSugeridas != null && (
-                  <span style={{ color: '#888' }}> (≈ {(costoAbsorber / botellasSugeridas).toFixed(4)} Bs/botella)</span>
+                  <span style={{ color: '#888' }}> (≈ {fmtNumero(costoAbsorber / botellasSugeridas, 4)} Bs/botella)</span>
                 )}
               </span>
               <div style={{ marginTop: '0.3rem' }}>

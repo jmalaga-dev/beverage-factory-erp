@@ -3,7 +3,6 @@ Rutas de jornadas de trabajo (registro de horas; no mueven dinero).
 """
 
 from datetime import date
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -13,13 +12,14 @@ from app.dependencias import get_sesion
 from app.models import Registro_Trabajador, Trabajador
 from app.servicios.jornadas_lote import registrar_jornadas_lote
 from app.servicios.trabajadores import editar_jornada, eliminar_jornada, registrar_jornada
+from app.decimales import CantidadEntrada
 
 router = APIRouter(tags=["jornadas"])
 
 
 class JornadaEntrada(BaseModel):
     id_trabajador: int
-    horas: Decimal
+    horas: CantidadEntrada
     fecha: date | None = None
 
 
@@ -40,7 +40,7 @@ def crear_jornada(datos: JornadaEntrada, sesion: Session = Depends(get_sesion)):
 
 class LineaJornadaLote(BaseModel):
     id_trabajador: int
-    horas: Decimal | None = None   # None o 0 = esa persona no vino ese dia (se omite)
+    horas: CantidadEntrada | None = None   # None o 0 = esa persona no vino ese dia (se omite)
 
 
 class JornadasLoteEntrada(BaseModel):
@@ -89,7 +89,7 @@ def listar_jornadas(sesion: Session = Depends(get_sesion)):
 
 class JornadaEdicion(BaseModel):
     id_trabajador: int | None = None
-    horas: Decimal | None = None
+    horas: CantidadEntrada | None = None
     fecha: date | None = None
 
 

@@ -1,4 +1,5 @@
 import Catalogo from '../componentes/Catalogo'
+import { fmtMoneda, fmtNumero } from '../formato'
 
 // La página que junta todos los catálogos. El componente Catalogo (en
 // componentes/) trae crear + listar + editar + habilitar/deshabilitar + borrar;
@@ -41,9 +42,9 @@ function PaginaCatalogos() {
         ]}
         camposTabla={[
           { key: 'nombre', label: 'Nombre' },
-          { key: 'pago', label: 'Sueldo/sem' },
-          { key: 'horas_base', label: 'Horas/sem' },
-          { key: 'tarifa', label: 'Bs/hora' },
+          { key: 'pago', label: 'Sueldo/sem', formato: (v) => fmtMoneda(v) },
+          { key: 'horas_base', label: 'Horas/sem', formato: (v) => fmtNumero(v) },
+          { key: 'tarifa', label: 'Bs/hora', formato: (v) => fmtMoneda(v) },
         ]}
       />
 
@@ -60,7 +61,7 @@ function PaginaCatalogos() {
         ]}
         camposTabla={[
           { key: 'descripcion', label: 'Descripción' },
-          { key: 'precio_recomendado', label: 'Precio rec.' },
+          { key: 'precio_recomendado', label: 'Precio rec.', formato: (v) => fmtMoneda(v) },
           { key: 'botellas_por_paquete', label: 'Botellas/paquete' },
         ]}
       />
@@ -80,7 +81,7 @@ function PaginaCatalogos() {
         ]}
         camposTabla={[
           { key: 'descripcion', label: 'Descripción' },
-          { key: 'litros', label: 'Litros' },
+          { key: 'litros', label: 'Litros', formato: (v) => fmtNumero(v, 4) },
           { key: 'unidad', label: 'Unidad' },
         ]}
       />
@@ -117,7 +118,7 @@ function PaginaCatalogos() {
         ]}
         camposTabla={[
           { key: 'descripcion', label: 'Descripción' },
-          { key: 'precio_mensual', label: 'Precio/mes' },
+          { key: 'precio_mensual', label: 'Precio/mes', formato: (v) => fmtMoneda(v) },
         ]}
       />
 
@@ -136,7 +137,7 @@ function PaginaCatalogos() {
         ]}
         camposTabla={[
           { key: 'nombre', label: 'Nombre' },
-          { key: 'saldo', label: 'Saldo' },
+          { key: 'saldo', label: 'Saldo', formato: (v) => fmtMoneda(v) },
           { key: 'rol', label: 'Rol' },
         ]}
       />

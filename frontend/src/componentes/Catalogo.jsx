@@ -15,7 +15,16 @@ import { fmtNumero } from '../formato'
 //   titulo, endpoint          identifican el catalogo
 //   idKey                     nombre del campo Id que devuelve el GET (ej. 'id_materia_prima')
 //   campos                    campos del formulario de crear/editar [{nombre,label,tipo,obligatorio}]
-//   camposTabla               columnas de la tabla [{key,label}]
+//   camposTabla               columnas de la tabla [{key,label,formato}]
+//                             `formato` es opcional, (valor) => texto. Hace falta
+//                             para las columnas CALCULADAS (el saldo de una
+//                             cuenta, la tarifa por hora): no estan en `campos`,
+//                             asi que no se las puede reconocer como numericas
+//                             y salian crudas, con todos los decimales que
+//                             tuviera el dato. Para las que si estan en `campos`
+//                             como 'number' hay un formato por defecto, y pasar
+//                             `formato` sirve para elegir otro (ej. dinero, que
+//                             siempre muestra los dos decimales).
 //   abiertoInicial            si la seccion arranca desplegada
 //   permitirCrear             si se muestra el formulario de alta (default true)
 //   soportaDestacado          si el catalogo tiene el marcador "destacado" (item 14):
@@ -194,9 +203,11 @@ function Catalogo({ titulo, endpoint, idKey, campos, camposTabla, abiertoInicial
                               />
                             )
                           ) : (
-                            campoEditable && campoEditable.tipo === 'number'
-                              ? fmtNumero(item[c.key])
-                              : item[c.key]
+                            c.formato
+                              ? c.formato(item[c.key])
+                              : campoEditable && campoEditable.tipo === 'number'
+                                ? fmtNumero(item[c.key])
+                                : item[c.key]
                           )}
                         </td>
                       )

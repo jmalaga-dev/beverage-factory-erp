@@ -1,11 +1,15 @@
 """
 gastos.py
-Logica de negocio para registrar un gasto diario.
+Logica de negocio para registrar un gasto diario y para consultar el historial
+de los ya registrados.
 Un gasto sale de UNA cuenta, pertenece a un grupo (etiqueta validada para
 analisis), y descuenta el saldo. No toca inventario.
 """
 
-from app.models import Gasto_Extra, Cuenta, Movimiento, Grupo_Movimiento
+from app.models import (
+    Gasto_Extra, Gasto_Extra_Mes, Cuenta, Movimiento, Grupo_Movimiento,
+    Compra, Pago_Trabajador,
+)
 
 
 def _aplicar_gasto(sesion, id_cuenta, monto, descripcion, id_grupo=None, fecha=None):
@@ -152,3 +156,74 @@ def registrar_gasto_cubierto_externo(sesion, id_cuenta, monto, descripcion,
     except Exception as e:
         sesion.rollback()
         raise e
+
+def ids_movimientos_no_gasto(sesion):
+    """
+    Ids de movimientos de SALIDA que NO hay que contar como gasto.
+
+    "Gasto" en este sistema se define POR DESCARTE: es una SALIDA que no es el
+    pago de una compra, ni el pago a un trabajador, ni el pago de un servicio
+    del mes, ni una salida que despues se anulo. Las tres primeras tienen su
+    propia tabla y su propio vinculo (Compra.Id_Movimiento,
+    Pago_Trabajador.Id_Movimiento, Gasto_Extra_Mes.Id_Movimiento), asi que no
+    hay que adivinar por la descripcion: se descartan por el vinculo real.
+
+    La misma regla la aplica balance.py para calcular los gastos de la semana.
+    Alla los conjuntos se arman restringidos a las fechas de la foto, porque de
+    paso se necesitan los totales de compras/pagos/servicios de esa semana;
+    aca se arman completos, que es lo correcto para EXCLUIR: el pago de una
+    compra sigue sin ser un gasto aunque la compra sea de otro mes.
+    """
+    ids = set()
+    consultas = (
+        sesion.query(Compra.Id_Movimiento),
+        sesion.query(Pago_Trabajador.Id_Movimiento),
+        sesion.query(Gasto_Extra_Mes.Id_Movimiento),
+        # Anuladas (migracion 030): la plata volvio a la cuenta, no fue un gasto.
+        sesion.query(Movimiento.Id_Movimiento_Anulado).filter(
+            Movimiento.Tipo_Movimiento == "ANULACION_SALIDA"
+        ),
+    )
+    for consulta in consultas:
+        ids.update(v for (v,) in consulta if v is not None)
+    return ids
+
+
+def listar_gastos(sesion, desde=None, hasta=None):
+    """
+    Historial de gastos registrados, opcionalmente entre dos fechas.
+
+    Hasta ahora la pantalla de gastos solo escribia: no habia forma de ver
+    desde la app que se habia cargado, y para responder "¿ya puse este gasto?"
+    habia que abrir la base a mano. Devuelve una fila por MOVIMIENTO, no por
+    linea de la tabla de gastos: una linea que se pago entre las dos billeteras
+    son dos movimientos, y verlos separados es justamente lo que dice de que
+    cuenta salio cada parte.
+
+    Las fechas son inclusivas en los dos extremos (un rango de un solo dia
+    trae los gastos de ese dia).
+    """
+    excluidos = ids_movimientos_no_gasto(sesion)
+
+    q = sesion.query(Movimiento).filter(Movimiento.Tipo_Movimiento == "SALIDA")
+    if desde is not None:
+        q = q.filter(Movimiento.Fecha_Movimiento >= desde)
+    if hasta is not None:
+        q = q.filter(Movimiento.Fecha_Movimiento <= hasta)
+
+    filas = []
+    for m in q.order_by(Movimiento.Fecha_Movimiento.desc(),
+                        Movimiento.Id_Movimiento.desc()).all():
+        if m.Id_Movimiento in excluidos:
+            continue
+        cuenta = sesion.get(Cuenta, m.Id_Cuenta_Origen) if m.Id_Cuenta_Origen else None
+        grupo = sesion.get(Grupo_Movimiento, m.Id_Grupo_Movimiento) if m.Id_Grupo_Movimiento else None
+        filas.append({
+            "id_movimiento": m.Id_Movimiento,
+            "fecha": m.Fecha_Movimiento,
+            "descripcion": m.Descripcion_Movimiento or "",
+            "monto": m.Monto_Movimiento,
+            "cuenta": cuenta.Nombre_Cuenta if cuenta else "—",
+            "grupo": grupo.Nombre_Grupo_Movimiento if grupo else "(sin grupo)",
+        })
+    return filas

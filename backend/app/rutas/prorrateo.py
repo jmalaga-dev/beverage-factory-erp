@@ -4,7 +4,6 @@ y el prorrateo de esos gastos entre los productos según sus horas-hombre.
 """
 
 from datetime import date
-from decimal import Decimal
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -15,6 +14,7 @@ from app.servicios.gastos_mensuales import (
     registrar_monto_mes, pagar_monto_mes, anular_pago_mes, estado_mes,
 )
 from app.servicios.prorrateo import preview_prorrateo, ejecutar_prorrateo
+from app.decimales import DineroEntrada
 
 router = APIRouter(tags=["prorrateo"])
 
@@ -24,7 +24,7 @@ router = APIRouter(tags=["prorrateo"])
 class MontoMesEntrada(BaseModel):
     id_gasto_extra: int
     anio_mes: str          # 'YYYY-MM'
-    monto: Decimal
+    monto: DineroEntrada
 
 
 @router.post("/gastos-mes")

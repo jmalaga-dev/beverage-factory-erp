@@ -7,11 +7,20 @@ relationship = atajo de navegacion entre objetos (reemplaza los JOIN manuales).
 Convencion:
   - Clases con el nombre exacto de la tabla (mayusculas que coinciden con PostgreSQL).
   - Atributos de relacion en minuscula: singular para "uno", plural para "muchos".
+  - Las columnas numericas NO usan Numeric pelado sino Dinero (2 decimales) o
+    Cantidad (6 decimales), que recortan el valor al escribir. El porque, y por
+    que el recorte vive en el tipo de la columna y no en cada servicio, esta
+    explicado en decimales.py. Dinero es para montos que se mueven o se
+    acumulan (movimientos, saldos, precios de compra, pagos); Cantidad es para
+    cantidades, horas y precios UNITARIOS, que legitimamente tienen mas
+    decimales. Latitud y longitud quedan como Numeric: no son ninguna de las
+    dos cosas.
 """
 
 from sqlalchemy import Column, Integer, String, Numeric, Date, ForeignKey, Boolean
 from sqlalchemy.orm import relationship
 from app.database import Base
+from app.decimales import Cantidad, Dinero
 
 
 # =========================================================
@@ -60,8 +69,8 @@ class Trabajador(Base):
 
     Id_Trabajador = Column(Integer, primary_key=True)
     Nombre_Trabajador = Column(String, nullable=False)
-    Pago_Trabajador = Column(Numeric)
-    Horas_Base_Trabajador = Column(Numeric)
+    Pago_Trabajador = Column(Dinero)
+    Horas_Base_Trabajador = Column(Cantidad)
     Habilitado_Trabajador = Column(Boolean, nullable=False, server_default="true")
 
     registros = relationship("Registro_Trabajador", back_populates="trabajador")
@@ -72,7 +81,7 @@ class Producto_Intermedio(Base):
 
     Id_Producto_Intermedio = Column(Integer, primary_key=True)
     Descripcion_Producto_Intermedio = Column(String, nullable=False)
-    Litros_Botella_Final = Column(Numeric)
+    Litros_Botella_Final = Column(Cantidad)
     Habilitado_Producto_Intermedio = Column(Boolean, nullable=False, server_default="true")
     Destacado_Producto_Intermedio = Column(Boolean, nullable=False, server_default="false")
     # Etiqueta descriptiva (LITRO/UNIDAD/KG, mejora 6.14). No hay conversion:
@@ -90,7 +99,7 @@ class Receta(Base):
     Id_Producto_Intermedio = Column(Integer, ForeignKey("Producto_Intermedio.Id_Producto_Intermedio"), nullable=True)
     Id_Producto_Terminado = Column(Integer, ForeignKey("Producto_Terminado.Id_Producto_Terminado"), nullable=True)
     Nombre_Receta = Column(String)
-    Rendimiento_Receta = Column(Numeric, nullable=False)
+    Rendimiento_Receta = Column(Cantidad, nullable=False)
     Habilitado_Receta = Column(Boolean, nullable=False, server_default="true")
 
     producto_intermedio = relationship("Producto_Intermedio", foreign_keys=[Id_Producto_Intermedio])
@@ -106,7 +115,7 @@ class Receta_Detalle(Base):
     Tipo_Insumo_Receta = Column(String, nullable=False)  # MP / INTERMEDIO
     Id_Materia_Prima = Column(Integer, ForeignKey("Materia_Prima.Id_Materia_Prima"), nullable=True)
     Id_Producto_Intermedio = Column(Integer, ForeignKey("Producto_Intermedio.Id_Producto_Intermedio"), nullable=True)
-    Cantidad_Receta = Column(Numeric, nullable=False)
+    Cantidad_Receta = Column(Cantidad, nullable=False)
 
     receta = relationship("Receta", back_populates="detalles")
 
@@ -116,7 +125,7 @@ class Producto_Terminado(Base):
 
     Id_Producto_Terminado = Column(Integer, primary_key=True)
     Descripcion_Producto_Terminado = Column(String, nullable=False)
-    Precio_Venta_Recomendado_Producto_Terminado = Column(Numeric)
+    Precio_Venta_Recomendado_Producto_Terminado = Column(Dinero)
     Habilitado_Producto_Terminado = Column(Boolean, nullable=False, server_default="true")
     Botellas_Por_Paquete = Column(Integer, nullable=False, server_default="1")
     Destacado_Producto_Terminado = Column(Boolean, nullable=False, server_default="false")
@@ -140,7 +149,7 @@ class Cuenta(Base):
 
     Id_Cuenta = Column(Integer, primary_key=True)
     Nombre_Cuenta = Column(String, unique=True, nullable=False)
-    Saldo_Actual_Cuenta = Column(Numeric, nullable=False, default=0)
+    Saldo_Actual_Cuenta = Column(Dinero, nullable=False, default=0)
     Habilitado_Cuenta = Column(Boolean, nullable=False, server_default="true")
     Rol_Cuenta = Column(String, nullable=False, server_default="OTRA")  # FABRICA/CASA/OTRA (mejora 2)
 
@@ -164,7 +173,7 @@ class Deuda(Base):
 
     Id_Deuda = Column(Integer, primary_key=True)
     Descripcion_Deuda = Column(String, unique=True, nullable=False)
-    Saldo_Actual_Deuda = Column(Numeric, nullable=False, default=0)
+    Saldo_Actual_Deuda = Column(Dinero, nullable=False, default=0)
     Id_Proveedor = Column(Integer, ForeignKey("Proveedor.Id_Proveedor"), nullable=True)
 
     movimientos = relationship("Movimiento_Deuda", back_populates="deuda")
@@ -186,7 +195,7 @@ class Gasto_Extra(Base):
 
     Id_Gasto_Extra = Column(Integer, primary_key=True)
     Descripcion_Gasto_Extra = Column(String, nullable=False)
-    Precio_Mensual_Gasto_Extra = Column(Numeric)  # monto tipico/sugerido por mes
+    Precio_Mensual_Gasto_Extra = Column(Dinero)  # monto tipico/sugerido por mes
     Habilitado_Gasto_Extra = Column(Boolean, nullable=False, server_default="true")
 
     prorrateos = relationship("Prorrateo_Mensual", back_populates="gasto_extra")
@@ -203,7 +212,7 @@ class Gasto_Extra_Mes(Base):
     Id_Gasto_Extra_Mes = Column(Integer, primary_key=True)
     Id_Gasto_Extra = Column(Integer, ForeignKey("Gasto_Extra.Id_Gasto_Extra"), nullable=False)
     Anio_Mes = Column(String, nullable=False)  # 'YYYY-MM'
-    Monto_Gasto_Extra_Mes = Column(Numeric, nullable=False)
+    Monto_Gasto_Extra_Mes = Column(Dinero, nullable=False)
     Fecha_Pago_Gasto_Extra_Mes = Column(Date)  # NULL = aun no pagado
     Id_Cuenta_Pago = Column(Integer, ForeignKey("Cuenta.Id_Cuenta"), nullable=True)
     Id_Movimiento = Column(Integer, ForeignKey("Movimiento.Id_Movimiento"), nullable=True)
@@ -225,7 +234,7 @@ class Movimiento(Base):
     Tipo_Movimiento = Column(String, nullable=False)
     Id_Cuenta_Origen = Column(Integer, ForeignKey("Cuenta.Id_Cuenta"), nullable=True)
     Id_Cuenta_Destino = Column(Integer, ForeignKey("Cuenta.Id_Cuenta"), nullable=True)
-    Monto_Movimiento = Column(Numeric, nullable=False)
+    Monto_Movimiento = Column(Dinero, nullable=False)
     Descripcion_Movimiento = Column(String)
     Id_Grupo_Movimiento = Column(Integer, ForeignKey("Grupo_Movimiento.Id_Grupo_Movimiento"), nullable=True)
     # Anulacion de ingreso externo (item 10a): si este movimiento es una
@@ -245,7 +254,7 @@ class Movimiento_Deuda(Base):
     Id_Deuda = Column(Integer, ForeignKey("Deuda.Id_Deuda"), nullable=False)
     Fecha_Movimiento_Deuda = Column(Date, nullable=False)
     Tipo_Movimiento_Deuda = Column(String, nullable=False)
-    Monto_Movimiento_Deuda = Column(Numeric, nullable=False)
+    Monto_Movimiento_Deuda = Column(Dinero, nullable=False)
     Id_Cuenta_Pago = Column(Integer, ForeignKey("Cuenta.Id_Cuenta"), nullable=True)
 
     deuda = relationship("Deuda", back_populates="movimientos")
@@ -262,7 +271,7 @@ class Activo(Base):
     Id_Activo = Column(Integer, primary_key=True)
     Id_Tipo_Bien = Column(Integer, ForeignKey("Tipo_Bien.Id_Tipo_Bien"), nullable=False)
     Descripcion_Activo = Column(String, nullable=False)
-    Valor_Activo = Column(Numeric, nullable=False)
+    Valor_Activo = Column(Dinero, nullable=False)
 
     tipo_bien = relationship("Tipo_Bien", back_populates="activos")
 
@@ -277,9 +286,9 @@ class Compra(Base):
     Id_Compra = Column(Integer, primary_key=True)
     Id_Materia_Prima = Column(Integer, ForeignKey("Materia_Prima.Id_Materia_Prima"), nullable=False)
     Fecha_Compra = Column(Date, nullable=False)
-    Cantidad_Compra = Column(Numeric, nullable=False)
-    Precio_Compra = Column(Numeric, nullable=False)
-    Cantidad_Restante_Compra = Column(Numeric, nullable=False)
+    Cantidad_Compra = Column(Cantidad, nullable=False)
+    Precio_Compra = Column(Dinero, nullable=False)
+    Cantidad_Restante_Compra = Column(Cantidad, nullable=False)
     Id_Movimiento = Column(Integer, ForeignKey("Movimiento.Id_Movimiento"), nullable=True)
     Id_Proveedor = Column(Integer, ForeignKey("Proveedor.Id_Proveedor"), nullable=True)
     Recibida_Compra = Column(Boolean, nullable=False, server_default="true")
@@ -299,8 +308,8 @@ class Registro_Trabajador(Base):
     Id_Registro_Trabajador = Column(Integer, primary_key=True)
     Id_Trabajador = Column(Integer, ForeignKey("Trabajador.Id_Trabajador"), nullable=False)
     Fecha_Registro_Trabajador = Column(Date, nullable=False)
-    Horas_Registro_Trabajador = Column(Numeric, nullable=False)
-    Horas_Restante_Registro_Trabajador = Column(Numeric)
+    Horas_Registro_Trabajador = Column(Cantidad, nullable=False)
+    Horas_Restante_Registro_Trabajador = Column(Cantidad)
     Id_Movimiento = Column(Integer, ForeignKey("Movimiento.Id_Movimiento"), nullable=True)
     Id_Pago_Trabajador = Column(Integer, ForeignKey("Pago_Trabajador.Id_Pago_Trabajador"), nullable=True)  # NUEVO
 
@@ -319,8 +328,8 @@ class Pago_Trabajador(Base):
     Id_Pago_Trabajador = Column(Integer, primary_key=True)
     Id_Trabajador = Column(Integer, ForeignKey("Trabajador.Id_Trabajador"), nullable=False)
     Fecha_Pago_Trabajador = Column(Date, nullable=False)
-    Monto_Sugerido_Pago = Column(Numeric)
-    Monto_Real_Pago = Column(Numeric, nullable=False)
+    Monto_Sugerido_Pago = Column(Dinero)
+    Monto_Real_Pago = Column(Dinero, nullable=False)
     Id_Movimiento = Column(Integer, ForeignKey("Movimiento.Id_Movimiento"), nullable=True)
 
     trabajador = relationship("Trabajador")
@@ -339,10 +348,10 @@ class Produccion_Intermedio(Base):
     Id_Produccion_Intermedio = Column(Integer, primary_key=True)
     Id_Producto_Intermedio = Column(Integer, ForeignKey("Producto_Intermedio.Id_Producto_Intermedio"), nullable=False)
     Fecha_Produccion_Intermedio = Column(Date, nullable=False)
-    Cantidad_Producida = Column(Numeric, nullable=False)
-    Cantidad_Restante_Producida = Column(Numeric, nullable=False)
-    Costo_Unitario_Produccion_Intermedio = Column(Numeric)  # NUEVO
-    Horas_Acumuladas = Column(Numeric)  # mejora 1.1: horas-hombre embebidas (directas + heredadas)
+    Cantidad_Producida = Column(Cantidad, nullable=False)
+    Cantidad_Restante_Producida = Column(Cantidad, nullable=False)
+    Costo_Unitario_Produccion_Intermedio = Column(Cantidad)  # NUEVO
+    Horas_Acumuladas = Column(Cantidad)  # mejora 1.1: horas-hombre embebidas (directas + heredadas)
 
     producto_intermedio = relationship("Producto_Intermedio", back_populates="producciones")
     detalle_mp = relationship("Detalle_PI_Materia_Prima", back_populates="produccion")
@@ -355,7 +364,7 @@ class Detalle_PI_Materia_Prima(Base):
     Id_Detalle_PI_MP = Column(Integer, primary_key=True)
     Id_Produccion_Intermedio = Column(Integer, ForeignKey("Produccion_Intermedio.Id_Produccion_Intermedio"), nullable=False)
     Id_Compra = Column(Integer, ForeignKey("Compra.Id_Compra"), nullable=False)
-    Cantidad_Usada = Column(Numeric, nullable=False)
+    Cantidad_Usada = Column(Cantidad, nullable=False)
 
     produccion = relationship("Produccion_Intermedio", back_populates="detalle_mp")
     compra = relationship("Compra")
@@ -367,7 +376,7 @@ class Detalle_PI_Trabajo(Base):
     Id_Detalle_PI_Trab = Column(Integer, primary_key=True)
     Id_Produccion_Intermedio = Column(Integer, ForeignKey("Produccion_Intermedio.Id_Produccion_Intermedio"), nullable=False)
     Id_Registro_Trabajador = Column(Integer, ForeignKey("Registro_Trabajador.Id_Registro_Trabajador"), nullable=False)
-    Horas_Usadas = Column(Numeric, nullable=False)
+    Horas_Usadas = Column(Cantidad, nullable=False)
 
     produccion = relationship("Produccion_Intermedio", back_populates="detalle_trabajo")
     registro = relationship("Registro_Trabajador")
@@ -379,7 +388,7 @@ class Detalle_PI_Intermedio(Base):
     Id_Detalle_PI_Int = Column(Integer, primary_key=True)
     Id_Produccion_Intermedio = Column(Integer, ForeignKey("Produccion_Intermedio.Id_Produccion_Intermedio"), nullable=False)
     Id_Produccion_Intermedio_Origen = Column(Integer, ForeignKey("Produccion_Intermedio.Id_Produccion_Intermedio"), nullable=False)
-    Cantidad_Usada = Column(Numeric, nullable=False)
+    Cantidad_Usada = Column(Cantidad, nullable=False)
 
     # Dos FK a la misma tabla: hay que indicar cual usa cada relacion
     produccion = relationship("Produccion_Intermedio", foreign_keys=[Id_Produccion_Intermedio])
@@ -396,10 +405,10 @@ class Produccion(Base):
     Id_Produccion = Column(Integer, primary_key=True)
     Id_Producto_Terminado = Column(Integer, ForeignKey("Producto_Terminado.Id_Producto_Terminado"), nullable=False)
     Fecha_Produccion = Column(Date, nullable=False)
-    Cantidad_Producida_Produccion = Column(Numeric, nullable=False)
-    Precio_Unitario_Producto_Terminado = Column(Numeric)
-    Cantidad_Restante_Produccion = Column(Numeric, nullable=False)
-    Horas_Acumuladas = Column(Numeric)  # mejora 1.1: horas-hombre embebidas (heredadas + directas del cierre)
+    Cantidad_Producida_Produccion = Column(Cantidad, nullable=False)
+    Precio_Unitario_Producto_Terminado = Column(Cantidad)
+    Cantidad_Restante_Produccion = Column(Cantidad, nullable=False)
+    Horas_Acumuladas = Column(Cantidad)  # mejora 1.1: horas-hombre embebidas (heredadas + directas del cierre)
 
     producto_terminado = relationship("Producto_Terminado", back_populates="producciones")
     detalle_intermedio = relationship("Detalle_Prod_Intermedio", back_populates="produccion")
@@ -419,9 +428,9 @@ class Item_Absorcion(Base):
     Id_Item_Absorcion = Column(Integer, primary_key=True)
     Tipo_Item_Absorcion = Column(String, nullable=False)  # UTENSILIO/FERIADO/MERMA
     Descripcion_Item_Absorcion = Column(String, nullable=False)
-    Costo_Item_Absorcion = Column(Numeric, nullable=False)
-    Botellas_Estimadas_Item_Absorcion = Column(Numeric, nullable=False)
-    Botellas_Restantes_Item_Absorcion = Column(Numeric, nullable=False)
+    Costo_Item_Absorcion = Column(Dinero, nullable=False)
+    Botellas_Estimadas_Item_Absorcion = Column(Cantidad, nullable=False)
+    Botellas_Restantes_Item_Absorcion = Column(Cantidad, nullable=False)
     Fecha_Item_Absorcion = Column(Date, nullable=False)
 
     absorciones = relationship("Absorcion_Produccion", back_populates="item")
@@ -433,8 +442,8 @@ class Absorcion_Produccion(Base):
     Id_Absorcion_Produccion = Column(Integer, primary_key=True)
     Id_Item_Absorcion = Column(Integer, ForeignKey("Item_Absorcion.Id_Item_Absorcion"), nullable=False)
     Id_Produccion = Column(Integer, ForeignKey("Produccion.Id_Produccion"), nullable=False)
-    Botellas_Absorbidas = Column(Numeric, nullable=False)
-    Monto_Absorbido = Column(Numeric, nullable=False)
+    Botellas_Absorbidas = Column(Cantidad, nullable=False)
+    Monto_Absorbido = Column(Dinero, nullable=False)
 
     item = relationship("Item_Absorcion", back_populates="absorciones")
     produccion = relationship("Produccion", back_populates="absorciones")
@@ -450,7 +459,7 @@ class Gasto_Cierre_Produccion(Base):
     Id_Gasto_Cierre_Produccion = Column(Integer, primary_key=True)
     Id_Movimiento = Column(Integer, ForeignKey("Movimiento.Id_Movimiento"), nullable=False)
     Id_Produccion = Column(Integer, ForeignKey("Produccion.Id_Produccion"), nullable=False)
-    Monto_Asignado = Column(Numeric, nullable=False)
+    Monto_Asignado = Column(Dinero, nullable=False)
     Fecha_Cierre = Column(Date, nullable=False)
 
     movimiento = relationship("Movimiento")
@@ -463,7 +472,7 @@ class Detalle_Prod_Intermedio(Base):
     Id_Detalle_Prod_Int = Column(Integer, primary_key=True)
     Id_Produccion = Column(Integer, ForeignKey("Produccion.Id_Produccion"), nullable=False)
     Id_Produccion_Intermedio = Column(Integer, ForeignKey("Produccion_Intermedio.Id_Produccion_Intermedio"), nullable=False)
-    Cantidad_Usada = Column(Numeric, nullable=False)
+    Cantidad_Usada = Column(Cantidad, nullable=False)
 
     produccion = relationship("Produccion", back_populates="detalle_intermedio")
     produccion_intermedio = relationship("Produccion_Intermedio")
@@ -475,7 +484,7 @@ class Detalle_Prod_Materia_Prima(Base):
     Id_Detalle_Prod_MP = Column(Integer, primary_key=True)
     Id_Produccion = Column(Integer, ForeignKey("Produccion.Id_Produccion"), nullable=False)
     Id_Compra = Column(Integer, ForeignKey("Compra.Id_Compra"), nullable=False)
-    Cantidad_Usada = Column(Numeric, nullable=False)
+    Cantidad_Usada = Column(Cantidad, nullable=False)
 
     produccion = relationship("Produccion", back_populates="detalle_mp")
     compra = relationship("Compra")
@@ -487,7 +496,7 @@ class Detalle_Prod_Trabajador(Base):
     Id_Detalle_Prod_Trab = Column(Integer, primary_key=True)
     Id_Produccion = Column(Integer, ForeignKey("Produccion.Id_Produccion"), nullable=False)
     Id_Registro_Trabajador = Column(Integer, ForeignKey("Registro_Trabajador.Id_Registro_Trabajador"), nullable=False)
-    Horas_Usadas = Column(Numeric, nullable=False)
+    Horas_Usadas = Column(Cantidad, nullable=False)
 
     produccion = relationship("Produccion", back_populates="detalle_trabajo")
     registro = relationship("Registro_Trabajador")
@@ -522,7 +531,7 @@ class Venta(Base):
     Fecha_Venta = Column(Date, nullable=False)
     # Taxi/delivery de la venta (item 8): se prorratea uniforme por botella y
     # baja el ingreso neto que entra y se reparte. Default 0.
-    Taxi_Venta = Column(Numeric, nullable=False, server_default="0")
+    Taxi_Venta = Column(Dinero, nullable=False, server_default="0")
 
     cliente = relationship("Cliente", back_populates="ventas")
     detalles = relationship("Detalle_Venta", back_populates="venta")
@@ -534,8 +543,8 @@ class Detalle_Venta(Base):
     Id_Detalle_Venta = Column(Integer, primary_key=True)
     Id_Venta = Column(Integer, ForeignKey("Venta.Id_Venta"), nullable=False)
     Id_Produccion = Column(Integer, ForeignKey("Produccion.Id_Produccion"), nullable=False)
-    Cantidad_Venta = Column(Numeric, nullable=False)
-    Precio_Venta_Real = Column(Numeric, nullable=False)
+    Cantidad_Venta = Column(Cantidad, nullable=False)
+    Precio_Venta_Real = Column(Cantidad, nullable=False)
     Id_Movimiento = Column(Integer, ForeignKey("Movimiento.Id_Movimiento"), nullable=True)
 
     venta = relationship("Venta", back_populates="detalles")
@@ -553,7 +562,7 @@ class Horas_Producto_Mes(Base):
     Id_Horas_Producto_Mes = Column(Integer, primary_key=True)
     Id_Producto_Terminado = Column(Integer, ForeignKey("Producto_Terminado.Id_Producto_Terminado"), nullable=False)
     Anio_Mes = Column(String, nullable=False)
-    Horas_Producto_Mes = Column(Numeric, nullable=False)
+    Horas_Producto_Mes = Column(Cantidad, nullable=False)
 
     producto_terminado = relationship("Producto_Terminado", back_populates="horas_mes")
     prorrateos = relationship("Prorrateo_Mensual", back_populates="horas_mes")
@@ -565,7 +574,7 @@ class Prorrateo_Mensual(Base):
     Id_Prorrateo = Column(Integer, primary_key=True)
     Id_Horas_Producto_Mes = Column(Integer, ForeignKey("Horas_Producto_Mes.Id_Horas_Producto_Mes"), nullable=False)
     Id_Gasto_Extra = Column(Integer, ForeignKey("Gasto_Extra.Id_Gasto_Extra"), nullable=False)
-    Gasto_Extra_Asignado = Column(Numeric, nullable=False)
+    Gasto_Extra_Asignado = Column(Cantidad, nullable=False)
 
     horas_mes = relationship("Horas_Producto_Mes", back_populates="prorrateos")
     gasto_extra = relationship("Gasto_Extra", back_populates="prorrateos")
@@ -586,7 +595,7 @@ class Movimiento_Inventario(Base):
     Id_Compra = Column(Integer, ForeignKey("Compra.Id_Compra"), nullable=True)
     Id_Produccion = Column(Integer, ForeignKey("Produccion.Id_Produccion"), nullable=True)
     Id_Produccion_Intermedio = Column(Integer, ForeignKey("Produccion_Intermedio.Id_Produccion_Intermedio"), nullable=True)
-    Cantidad_Movimiento_Inventario = Column(Numeric, nullable=False)
+    Cantidad_Movimiento_Inventario = Column(Cantidad, nullable=False)
     Motivo_Movimiento_Inventario = Column(String)
     Ref_Reproceso = Column(Integer)
 
@@ -604,26 +613,26 @@ class Balance(Base):
 
     Id_Balance = Column(Integer, primary_key=True)
     Fecha_Balance = Column(Date, nullable=False)
-    Total_Efectivo = Column(Numeric)
-    Total_Inmuebles = Column(Numeric)
-    Total_Equipos = Column(Numeric)
-    Total_Otros_Activos = Column(Numeric)
-    Valor_Stock_Materia_Prima = Column(Numeric)
-    Valor_Stock_Producto_Terminado = Column(Numeric)
-    Total_Deudas = Column(Numeric)
-    Ventas_Semana = Column(Numeric)
-    Compras_Semana = Column(Numeric)
-    Gastos_Semana = Column(Numeric)
-    Pagos_Semana = Column(Numeric)                  # NUEVO
-    Servicios_Semana = Column(Numeric)              # NUEVO (028)
-    Escenario_A = Column(Numeric)
-    Escenario_B = Column(Numeric)
-    Escenario_C = Column(Numeric)
-    Patrimonio = Column(Numeric)
-    Valor_Stock_Intermedio = Column(Numeric)       # NUEVO
-    Valor_Horas_Standby = Column(Numeric)           # NUEVO
-    Valor_Stock_Producto_Terminado_Conservador = Column(Numeric)  # NUEVO
-    Valor_Utensilios_Sin_Absorber = Column(Numeric)  # NUEVO
+    Total_Efectivo = Column(Dinero)
+    Total_Inmuebles = Column(Dinero)
+    Total_Equipos = Column(Dinero)
+    Total_Otros_Activos = Column(Dinero)
+    Valor_Stock_Materia_Prima = Column(Dinero)
+    Valor_Stock_Producto_Terminado = Column(Dinero)
+    Total_Deudas = Column(Dinero)
+    Ventas_Semana = Column(Dinero)
+    Compras_Semana = Column(Dinero)
+    Gastos_Semana = Column(Dinero)
+    Pagos_Semana = Column(Dinero)                  # NUEVO
+    Servicios_Semana = Column(Dinero)              # NUEVO (028)
+    Escenario_A = Column(Dinero)
+    Escenario_B = Column(Dinero)
+    Escenario_C = Column(Dinero)
+    Patrimonio = Column(Dinero)
+    Valor_Stock_Intermedio = Column(Dinero)       # NUEVO
+    Valor_Horas_Standby = Column(Dinero)           # NUEVO
+    Valor_Stock_Producto_Terminado_Conservador = Column(Dinero)  # NUEVO
+    Valor_Utensilios_Sin_Absorber = Column(Dinero)  # NUEVO
 
     detalles = relationship("Balance_Detalle", back_populates="balance")
 
@@ -648,7 +657,7 @@ class Balance_Detalle(Base):
     Tipo_Detalle = Column(String, nullable=False)   # MP / INTERMEDIO / TERMINADO / ACTIVO
     Id_Item_Balance_Detalle = Column(Integer, nullable=False)
     Descripcion_Balance_Detalle = Column(String, nullable=False)
-    Cantidad_Balance_Detalle = Column(Numeric)      # los ACTIVO no tienen cantidad
-    Valor_Balance_Detalle = Column(Numeric, nullable=False)
+    Cantidad_Balance_Detalle = Column(Cantidad)      # los ACTIVO no tienen cantidad
+    Valor_Balance_Detalle = Column(Dinero, nullable=False)
 
     balance = relationship("Balance", back_populates="detalles")
