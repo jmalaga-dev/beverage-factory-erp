@@ -193,4 +193,11 @@ def servir_frontend(ruta_spa: str):
     if ruta_spa and RUTA_DIST in archivo.parents and archivo.is_file():
         return FileResponse(archivo)
 
+    # Un archivo de /assets/ que ya no existe (el nombre lleva un hash que
+    # cambia en cada compilación) es un 404, no la pantalla: una página vieja
+    # guardada en el navegador pedía el CSS de la compilación anterior, recibía
+    # el index.html en su lugar y la app se veía sin ningún estilo.
+    if ruta_spa.startswith("assets/"):
+        raise HTTPException(status_code=404, detail="No encontrado")
+
     return FileResponse(RUTA_DIST / "index.html", headers={"Cache-Control": "no-store"})
