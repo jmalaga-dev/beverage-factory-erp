@@ -8,8 +8,25 @@ import { createContext, useContext, useState } from 'react'
 // que esto es puramente un valor por defecto en el frontend.
 const FechaGlobalContext = createContext(null)
 
+// Se guarda en localStorage: antes vivía solo en memoria y una recarga de la
+// página la vaciaba sin aviso ("" = hoy), y lo que se cargaba después quedaba
+// con la fecha de hoy en vez de la fecha atrasada que se estaba pasando. El
+// aviso fijo de App.jsx evita el error contrario (olvidarla puesta).
+const CLAVE = 'fabrica.fechaGlobal'
+
+function leerGuardada() {
+  try { return localStorage.getItem(CLAVE) || '' } catch { return '' }
+}
+
 export function FechaGlobalProvider({ children }) {
-  const [fechaGlobal, setFechaGlobal] = useState('')  // '' = usar hoy (comportamiento actual)
+  const [fechaGlobal, setFechaGlobalEstado] = useState(leerGuardada)  // '' = usar hoy
+  const setFechaGlobal = (valor) => {
+    setFechaGlobalEstado(valor)
+    try {
+      if (valor) localStorage.setItem(CLAVE, valor)
+      else localStorage.removeItem(CLAVE)
+    } catch { /* sin almacenamiento: queda solo en memoria, como antes */ }
+  }
   return (
     <FechaGlobalContext.Provider value={{ fechaGlobal, setFechaGlobal }}>
       {children}

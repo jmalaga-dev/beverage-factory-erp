@@ -97,10 +97,32 @@ function FechaGlobalInput() {
   )
 }
 
+// Fecha global distinta de hoy: aviso fijo arriba, visible desde cualquier
+// pantalla y aun con scroll, para no cargar nada con una fecha olvidada
+// (la fecha ahora sobrevive a una recarga, ver FechaGlobal.jsx).
+function AvisoFechaGlobal() {
+  const { fechaGlobal, setFechaGlobal } = useFechaGlobal()
+  if (!fechaGlobal || fechaGlobal === hoyISO()) return null
+  const { texto } = estadoFecha(fechaGlobal)
+  // Fondo claro fijo (no las variables de texto, que en tema claro son
+  // oscuras) para que el texto negro se lea en ambos temas.
+  const fondo = fechaGlobal < hoyISO() ? '#f5b942' : '#f87171'
+  return (
+    <div style={{
+      position: 'sticky', top: 0, zIndex: 10, background: fondo, color: '#111',
+      fontWeight: 'bold', padding: '0.3rem', textAlign: 'center',
+    }}>
+      Registrando con fecha {fechaGlobal} ({texto}), no hoy —{' '}
+      <button onClick={() => setFechaGlobal('')}>volver a hoy</button>
+    </div>
+  )
+}
+
 function AppInterno() {
   return (
     <BrowserRouter>
       <div>
+        <AvisoFechaGlobal />
         <h1>Fábrica V2</h1>
         <FechaGlobalInput />
         <PanelSaldos />

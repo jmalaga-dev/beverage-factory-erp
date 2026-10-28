@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { apiGet, apiPost } from '../api'
 import SelectorBuscable from '../componentes/SelectorBuscable'
 import TablaFiltrable from '../componentes/TablaFiltrable'
@@ -23,6 +23,12 @@ function PaginaCompras() {
   // De dónde salió la cantidad/precio sugeridos, para que se vea que son un
   // valor por defecto editable y no un dato en firme (6.7).
   const [origenSugerencia, setOrigenSugerencia] = useState('')
+  // Si el usuario ya escribió cantidad o precio, la sugerencia de la última
+  // compra NO los pisa: queda aparte con un botón "usar". Antes, elegir el
+  // proveedor después de tipear reemplazaba lo escrito sin avisar. Es un ref
+  // (no estado) porque solo lo leen los efectos, no el render.
+  const editadoRef = useRef(false)
+  const [sugerencia, setSugerencia] = useState(null)   // { cantidad, precio, origen } sin aplicar
 
   // Proveedores activos de la materia elegida (mejora 5.1). Segun cuantos
   // haya: 0 -> bloquear y pedir registrar; 1 -> autoseleccion; >1 -> elegir.
@@ -48,6 +54,8 @@ function PaginaCompras() {
   const [lotePrecioTotal, setLotePrecioTotal] = useState('')
   const [loteProveedores, setLoteProveedores] = useState([])
   const [loteIdProveedor, setLoteIdProveedor] = useState('')
+  const loteEditadoRef = useRef(false)                     // mismo criterio que editadoRef
+  const [loteSugerencia, setLoteSugerencia] = useState(null)
   // Crédito y pedido pendiente de la línea que se está armando. Antes la tabla
   // forzaba contado y recibido, así que una compra a crédito había que cargarla
   // aparte en el formulario simple: la comodidad de la tabla se perdía justo en
@@ -109,17 +117,25 @@ function PaginaCompras() {
   // Se dispara con la MATERIA sola, sin esperar al proveedor (6.7): así ya
   // hay una sugerencia apenas se elige qué comprar. Si además hay proveedor,
   // se afina a la última compra de ese par, que es más específica.
+  // Aplica la sugerencia solo si cantidad/precio siguen sin tocar; si no, la
+  // deja ofrecida al lado.
+  function sugerir(cant, precio, origen) {
+    if (editadoRef.current) { setSugerencia({ cantidad: cant, precio, origen }); return }
+    setCantidad(String(cant))
+    setPrecioTotal(String(precio))
+    setOrigenSugerencia(origen)
+    setSugerencia(null)
+  }
+
   useEffect(() => {
-    if (idMateria === '') { setOrigenSugerencia(''); return }
+    if (idMateria === '') { setOrigenSugerencia(''); setSugerencia(null); return }
 
     // Respaldo general: la última compra de esa materia con cualquiera. Es el
     // único que funciona con el historial migrado del excel, donde las 2454
     // compras tienen Id_Proveedor en NULL.
     const general = () => apiGet(`/ultimo-precio-materia/${idMateria}`).then((u) => {
       if (u.precio_unitario == null) { setOrigenSugerencia(''); return }
-      setCantidad(String(u.cantidad))
-      setPrecioTotal(String(u.precio_total))
-      setOrigenSugerencia(`la última compra (${u.fecha})`)
+      sugerir(u.cantidad, u.precio_total, `la última compra (${u.fecha})`)
     })
 
     if (idProveedor === '') { general().catch(console.error); return }
@@ -127,9 +143,7 @@ function PaginaCompras() {
     apiGet(`/ultima-compra/${idMateria}/${idProveedor}`)
       .then((r) => {
         if (r.hay) {
-          setCantidad(String(r.cantidad))
-          setPrecioTotal(String(r.precio_total))
-          setOrigenSugerencia('la última compra a este proveedor')
+          sugerir(r.cantidad, r.precio_total, 'la última compra a este proveedor')
           return
         }
         return general()
@@ -185,13 +199,14 @@ function PaginaCompras() {
 
   // Mismo prefill de última compra (mejora 10.3) para la línea de la tabla.
   useEffect(() => {
-    if (loteMateria === '' || loteIdProveedor === '') return
+    if (loteMateria === '' || loteIdProveedor === '') { setLoteSugerencia(null); return }
     apiGet(`/ultima-compra/${loteMateria}/${loteIdProveedor}`)
       .then((r) => {
-        if (r.hay) {
-          setLoteCantidad(String(r.cantidad))
-          setLotePrecioTotal(String(r.precio_total))
-        }
+        if (!r.hay) return
+        if (loteEditadoRef.current) { setLoteSugerencia({ cantidad: r.cantidad, precio: r.precio_total }); return }
+        setLoteCantidad(String(r.cantidad))
+        setLotePrecioTotal(String(r.precio_total))
+        setLoteSugerencia(null)
       })
       .catch(console.error)
   }, [loteMateria, loteIdProveedor])
@@ -238,6 +253,7 @@ function PaginaCompras() {
     }])
     setLoteMateria(''); setLoteCantidad(''); setLotePrecioTotal('')
     setLoteProveedores([]); setLoteIdProveedor(''); setLoteMensaje('')
+    loteEditadoRef.current = false; setLoteSugerencia(null)
     // Crédito y pendiente NO se limpian, por el mismo motivo que "quién pagó"
     // en la tabla de gastos: cuando vienen, vienen varias seguidas del mismo
     // proveedor y en las mismas condiciones.
@@ -455,6 +471,8 @@ function PaginaCompras() {
         setIdCuenta('')
         setCantidad('')
         setPrecioTotal('')
+        editadoRef.current = false
+        setSugerencia(null)
         setProveedores([])
         setIdProveedor('')
         setACredito(false)
@@ -485,7 +503,7 @@ function PaginaCompras() {
         <SelectorBuscable
           opciones={materias.filter((m) => m.habilitado)}
           valor={idMateria}
-          onCambiar={setIdMateria}
+          onCambiar={(v) => { editadoRef.current = false; setSugerencia(null); setIdMateria(v) }}
           obtenerId={(m) => m.id_materia_prima}
           obtenerTexto={(m) => m.descripcion}
           placeholder="-- Materia prima --"
@@ -527,20 +545,29 @@ function PaginaCompras() {
             del catálogo, para no tener que adivinar en qué se mide. */}
         <label style={{ marginLeft: '0.4rem' }}>
           Cantidad{unidadMateria ? ` (${unidadMateria})` : ''}:{' '}
-          <InputCalculo value={cantidad} onChange={setCantidad} placeholder="Cantidad" />
+          <InputCalculo value={cantidad} onChange={(v) => { editadoRef.current = true; setCantidad(v) }} placeholder="Cantidad" />
         </label>
         <label style={{ marginLeft: '0.4rem' }}>
           Precio total (Bs):{' '}
-          <InputCalculo value={precioTotal} onChange={setPrecioTotal} placeholder="Precio total" />
+          <InputCalculo value={precioTotal} onChange={(v) => { editadoRef.current = true; setPrecioTotal(v) }} placeholder="Precio total" />
         </label>
         {precioUnitarioCalculado && (
           <span style={{ marginLeft: '0.4rem', color: '#557', fontSize: '0.85em' }}>
             = {fmtBs(precioUnitarioCalculado)} por {unidadMateria || 'unidad'}{' '}
           </span>
         )}
-        {origenSugerencia && (
+        {origenSugerencia && !sugerencia && (
           <span style={{ marginLeft: '0.4rem', color: '#557', fontSize: '0.85em' }}>
             (sugerido según {origenSugerencia} — editable)
+          </span>
+        )}
+        {sugerencia && (
+          <span style={{ marginLeft: '0.4rem', color: '#557', fontSize: '0.85em' }}>
+            Según {sugerencia.origen}: {fmtNumero(sugerencia.cantidad)} por {fmtBs(sugerencia.precio)}{' '}
+            <button onClick={() => {
+              setCantidad(String(sugerencia.cantidad)); setPrecioTotal(String(sugerencia.precio))
+              setOrigenSugerencia(sugerencia.origen); setSugerencia(null); editadoRef.current = false
+            }}>usar</button>
           </span>
         )}
 
@@ -596,20 +623,13 @@ function PaginaCompras() {
           <SelectorBuscable
             opciones={materias.filter((m) => m.habilitado)}
             valor={loteMateria}
-            onCambiar={setLoteMateria}
+            onCambiar={(v) => { loteEditadoRef.current = false; setLoteSugerencia(null); setLoteMateria(v) }}
             obtenerId={(m) => m.id_materia_prima}
             obtenerTexto={(m) => m.descripcion}
             placeholder="-- Materia prima --"
           />
-          <label style={{ marginLeft: '0.4rem' }}>
-            Cantidad{unidadLoteMateria ? ` (${unidadLoteMateria})` : ''}:{' '}
-            <InputCalculo value={loteCantidad} onChange={setLoteCantidad} placeholder="Cantidad" />
-          </label>
-          <label style={{ marginLeft: '0.4rem' }}>
-            Precio total (Bs):{' '}
-            <InputCalculo value={lotePrecioTotal} onChange={setLotePrecioTotal} placeholder="Precio total" />
-          </label>
-
+          {/* Proveedor ANTES de cantidad/precio: la última compra a ese
+              proveedor sugiere ambos valores, así que se elige primero. */}
           {loteMateria !== '' && loteProveedores.length === 0 && (
             <span style={{ color: '#a00' }}>
               {' '}Sin proveedores para esta materia — regístrale uno en Proveedores.
@@ -627,6 +647,23 @@ function PaginaCompras() {
               obtenerTexto={(p) => p.nombre}
               placeholder="-- Proveedor --"
             />
+          )}
+          <label style={{ marginLeft: '0.4rem' }}>
+            Cantidad{unidadLoteMateria ? ` (${unidadLoteMateria})` : ''}:{' '}
+            <InputCalculo value={loteCantidad} onChange={(v) => { loteEditadoRef.current = true; setLoteCantidad(v) }} placeholder="Cantidad" />
+          </label>
+          <label style={{ marginLeft: '0.4rem' }}>
+            Precio total (Bs):{' '}
+            <InputCalculo value={lotePrecioTotal} onChange={(v) => { loteEditadoRef.current = true; setLotePrecioTotal(v) }} placeholder="Precio total" />
+          </label>
+          {loteSugerencia && (
+            <span style={{ marginLeft: '0.4rem', color: '#557', fontSize: '0.85em' }}>
+              Última compra a este proveedor: {fmtNumero(loteSugerencia.cantidad)} por {fmtBs(loteSugerencia.precio)}{' '}
+              <button onClick={() => {
+                setLoteCantidad(String(loteSugerencia.cantidad)); setLotePrecioTotal(String(loteSugerencia.precio))
+                setLoteSugerencia(null); loteEditadoRef.current = false
+              }}>usar</button>
+            </span>
           )}
           <button onClick={agregarLineaLote}>Agregar línea</button>
         </div>

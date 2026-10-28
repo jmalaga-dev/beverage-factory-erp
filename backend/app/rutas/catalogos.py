@@ -21,6 +21,7 @@ Edicion / deshabilitar / borrar (mejora 6.1):
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel, field_validator
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.config import ROLES_CUENTA, UNIDADES_PRODUCTO_INTERMEDIO
@@ -253,11 +254,31 @@ class MateriaPrimaEntrada(BaseModel):
     unidad: str
 
 
+def _validar_nombre_materia_unico(sesion, descripcion, excluir_id=None):
+    """Rechaza un nombre que ya usa otra materia prima (sin distinguir
+    mayusculas ni espacios al borde). Dos materias con el mismo nombre
+    terminaban con compras repartidas entre ambas y el stock partido en dos
+    en los desplegables. Cuenta tambien las deshabilitadas: si existe una
+    dada de baja, se rehabilita en vez de crear otra."""
+    q = sesion.query(Materia_Prima).filter(
+        func.upper(func.trim(Materia_Prima.Descripcion_Materia_Prima)) == descripcion.strip().upper()
+    )
+    if excluir_id is not None:
+        q = q.filter(Materia_Prima.Id_Materia_Prima != excluir_id)
+    # La habilitada primero: si hay una activa y otra dada de baja, el aviso
+    # tiene que apuntar a la activa, no sugerir rehabilitar la vieja.
+    otra = q.order_by(Materia_Prima.Habilitado_Materia_Prima.desc()).first()
+    if otra is not None:
+        estado = "" if otra.Habilitado_Materia_Prima else " (está deshabilitada: rehabilítala en vez de crear otra)"
+        raise HTTPException(status_code=400, detail=f"Ya existe una materia prima con ese nombre (Id {otra.Id_Materia_Prima}){estado}")
+
+
 @router.post("/materias-primas")
 def crear_materia_prima(datos: MateriaPrimaEntrada, sesion: Session = Depends(get_sesion)):
     if not datos.descripcion.strip():
         raise HTTPException(status_code=400, detail="La descripción es obligatoria")
-    m = Materia_Prima(Descripcion_Materia_Prima=datos.descripcion, Unidad_Materia_Prima=datos.unidad)
+    _validar_nombre_materia_unico(sesion, datos.descripcion)
+    m = Materia_Prima(Descripcion_Materia_Prima=datos.descripcion.strip(), Unidad_Materia_Prima=datos.unidad)
     sesion.add(m)
     sesion.commit()
     return {"mensaje": "Materia prima creada", "id": m.Id_Materia_Prima}
@@ -276,6 +297,7 @@ def actualizar_materia_prima(id_materia_prima: int, datos: MateriaPrimaEdicion, 
     if datos.descripcion is not None:
         if not datos.descripcion.strip():
             raise HTTPException(status_code=400, detail="La descripción no puede quedar vacía")
+        _validar_nombre_materia_unico(sesion, datos.descripcion, excluir_id=id_materia_prima)
         m.Descripcion_Materia_Prima = datos.descripcion.strip()
     if datos.unidad is not None:
         if not datos.unidad.strip():

@@ -1147,10 +1147,43 @@ Operaciones, Finanzas, Cierre) con submenús o secciones.
 al pasar el mouse (clic como respaldo para teclado/táctil). Se resalta la
 categoría y el link activos.
 
-### 6.9 Mejora general de estilos (CSS)
+### 6.9 Mejora general de estilos (CSS) — Opus (pendiente)
 El MVP usa estilos por defecto (tablas con border=1, modo oscuro de Vite). Diseñar
 una identidad visual propia: colores, tipografía, espaciado, tablas con mejor
 formato.
+
+**Reafirmado al usar la app (oct 2026):** se siente monótona y cuesta
+distinguir en qué sección se está. Los colores que hay (verde/naranja de la
+fecha, rojo de alertas) aparecieron pantalla por pantalla, sin un patrón.
+Propuesta concreta:
+- **Logo** (`fabrica-v2.png`, hoy solo lo usa el lanzador) en el encabezado.
+- **Paleta con un color por grupo del menú** (Configurar, Producción, Ventas,
+  Finanzas, Cierre): el título y el borde de la pantalla toman el color de su
+  grupo, así se sabe dónde se está sin leer.
+- Variables CSS centralizadas (`index.css`) en vez de colores sueltos en
+  `style={{}}`: éxito, aviso, error, apagado, acento.
+- **Tablas**: filas alternadas, encabezado fijo al hacer scroll, números
+  alineados a la derecha en todas, sin `border="1"`.
+- **Formularios en tarjetas** (fondo apenas distinto, bordes redondeados) y el
+  botón principal de cada formulario destacado (REGISTRAR VENTA, etc.).
+- Probar en tema claro y oscuro.
+Toca casi todas las pantallas: hacerlo en una sesión propia, por partes
+(primero tokens + encabezado + tablas, después pantalla por pantalla).
+
+### 6.16 Pago parcial por otra persona también en el gasto individual (pendiente)
+10.40 lo resolvió en la tabla de varios gastos (la línea se parte en dos). El
+formulario de un solo gasto sigue siendo todo o nada; hoy, para un pago
+parcial, se usa la tabla. Se podría agregar el mismo campo "¿cuánto pagó?" y
+mandar dos registros (externo + propio desde la cuenta elegida).
+
+### 6.17 Corregir la fecha de una producción o de un cierre desde la app (pendiente)
+Salió de un caso real: la fecha global se había vaciado sin aviso (ver 10.36)
+y una producción y su cierre quedaron con la fecha de hoy en vez de la del
+sábado. No hay forma de corregirlo desde la app: hubo que hacerlo en la base
+(con respaldo previo). Opción: un "cambiar fecha" en Prod. Terminada/Intermedia
+(y en el libro del cierre) que valide que la nueva fecha cae en el mismo mes
+(por el prorrateo mensual) y que el lote no esté prorrateado ni en una foto de
+balance. Con 10.36 el caso debería ser raro; por eso no es prioritario.
 
 ### 6.10 Fecha única de registro (global) — del Excel
 Campo de fecha junto al título de la app: si tiene valor, todos los
@@ -1702,6 +1735,7 @@ DECISIONES_DISENO.md (sección 8).
    jornadas sin vincular, cero movimientos de caja creados.
 
 ### 8.5 Subir el repositorio a GitHub
+**Estado: hecho (jul 2026).** Publicado como repo público; ver README.
 Actualmente el versionado es local. Subir a GitHub cuando haya una beta, con el
 README y la documentación, para que el repositorio sea visible (útil para CV).
 
@@ -2923,3 +2957,73 @@ se renombró a **Margen %** (queda igual, `ganancia / ingreso`) y se agregó
 ponderado. Verificado con un lote real en pantalla (costo 12,08, precio
 18,59 → Margen 35%, Markup 53,9%, consistente con `K = M/(1−M)`) sin
 registrar la venta (no quedó dato de prueba en la BD).
+
+### 10.36 La fecha global se perdía al recargar la página — Opus
+Caso real: se recargó la página a mitad de la carga atrasada, la "fecha para
+nuevos registros" volvió a vacío (= hoy) sin que se notara —solo cambia de
+color— y una producción y su cierre quedaron con la fecha de hoy.
+
+**Estado: implementado.** `FechaGlobal.jsx` guarda la fecha en `localStorage`
+(con try/catch: si no hay almacenamiento, queda en memoria como antes). Para
+no caer en el error contrario (olvidarla puesta otro día), `App.jsx` muestra
+una **franja fija arriba** mientras la fecha no sea hoy, con botón "volver a
+hoy". Ver también 6.17.
+
+### 10.37 Materia prima con nombre repetido — Opus
+Dos materias con el mismo nombre (una creada de nuevo, otras heredadas de la
+migración) partían las compras y el stock en dos ítems del desplegable.
+
+**Estado: implementado.** Los pares existentes se unificaron en la base
+(compras y vínculo con proveedor pasados a la que queda, la otra
+deshabilitada; el stock total no cambió). `catalogos.py` rechaza crear o
+renombrar una materia con un nombre que ya usa otra, sin distinguir
+mayúsculas ni espacios, apuntando primero a la habilitada.
+
+### 10.38 Compras: la sugerencia de la última compra pisaba lo escrito — Opus
+Elegir el proveedor después de tipear cantidad y precio los reemplazaba por
+los de la última compra a ese proveedor (10.3), sin aviso.
+
+**Estado: implementado.** `PaginaCompras.jsx`: si el usuario ya editó
+cantidad o precio (un `useRef` que se limpia al cambiar de materia), la
+sugerencia no se aplica: se muestra al lado con un botón **usar**. En la
+tabla de varias compras el proveedor pasó a ir **antes** de cantidad y precio.
+
+### 10.39 Ventas: repetir una venta anterior — Opus
+Pedido: clientes que repiten el mismo pedido; volver a cargar todo a mano
+era lento.
+
+**Estado: implementado.** Botón **Repetir** en la tabla de ventas: carga
+cliente, productos, cantidades, precios y taxi en el formulario **sin
+registrar**. Los lotes no se copian: cada producto se vuelve a resolver por
+FIFO con el stock de hoy (el lote original puede estar agotado) y se avisa
+si falta stock. `GET /ventas/{id}` ahora devuelve `id_cliente` e
+`id_producto` por línea.
+
+### 10.40 Gasto pagado solo en parte por otra persona — Opus
+El pago externo (10.31) era todo o nada; en un caso real el monto pagado se
+terminó tecleando en el campo "quién pagó".
+
+**Estado: implementado (tabla de varios gastos).** Campo "¿cuánto pagó?"
+(vacío = todo). Si es menos que el monto, la línea se parte en dos al
+agregarla: la externa y el resto como línea propia, que entra al reparto por
+prioridad. El backend no cambió: ya sabía mezclar líneas externas y propias.
+"Quién pagó" rechaza un texto que sea solo un número. Pendiente: 6.16.
+
+### 10.41 Ventas lenta, en orden viejo→nuevo, y en 0 tras F5 — Opus
+Con miles de ventas, la pantalla tardaba segundos en cargar (dos consultas
+por venta) y la última venta quedaba al final de la tabla. Además, al
+apretar F5 en `/ventas` la tabla quedaba vacía.
+
+**Estado: implementado.** `GET /ventas` acepta `desde`/`hasta` y resuelve
+todo en una consulta agrupada (sin rango sigue devolviendo todo, lo usa
+Devoluciones). La pantalla trae por defecto el último mes, con la tabla
+abierta y la venta más nueva arriba. El F5: la misma dirección sirve HTML
+(navegación) o JSON (fetch), y el navegador reutilizaba el HTML guardado
+para el fetch. `main.py` ahora manda `Vary: Sec-Fetch-Mode, Accept` y
+`Cache-Control: no-store` en el `index.html`.
+
+### 10.42 Manual de uso — Opus
+**Estado: hecho.** `MANUAL.md` (y `MANUAL.pdf` generado desde él): ideas
+clave, rutina semanal, pantalla por pantalla, "cómo hago…", corrección de
+errores y un mapa del código. Al cambiar una pantalla o un flujo, actualizar
+el manual y regenerar el PDF.

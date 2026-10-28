@@ -975,6 +975,31 @@ tercera vez.
 
 ---
 
+### 8.3 Ajustes por uso real (27-10-2026)
+
+- **La fecha global se guarda en el navegador, con aviso visible.** Perderla
+  en silencio al recargar es peor que olvidarla puesta: lo primero ensucia
+  datos sin que nadie lo note, lo segundo se ve en la franja fija de arriba.
+  Por eso van las dos cosas juntas (localStorage + franja), no una sola.
+- **El nombre único de materia prima se valida en la API, no con un índice
+  único en la BD.** La comparación es sin mayúsculas ni espacios y los
+  duplicados viejos quedan deshabilitados en la tabla; un índice parcial
+  sería posible, pero la validación en la API da el mensaje útil ("ya existe,
+  Id N; rehabilítala") y no obliga a una migración.
+- **"Repetir venta" no copia lotes, copia productos.** El lote de la venta
+  vieja puede estar agotado; repetir es "lo mismo de nuevo", así que se
+  resuelve otra vez por FIFO con el stock de hoy. Copia el precio de la venta
+  original (no el sugerido), porque es el que ese cliente aceptó.
+- **Pago parcial externo = dos líneas, no un campo nuevo en la BD.** El
+  backend ya sabía mezclar líneas externas y propias; partir la línea en el
+  frontend reutiliza el reparto existente y deja en el historial dos
+  movimientos legibles (lo que pagó otro y lo que salió de tus cuentas).
+- **Misma dirección para pantalla y API, con `Vary`.** Servir todo desde un
+  puerto hace que `/ventas` sea a la vez HTML (navegación) y JSON (fetch). La
+  respuesta depende de cabeceras, así que se declara con `Vary: Sec-Fetch-Mode,
+  Accept` y el `index.html` va con `no-store`; si no, el navegador reutiliza
+  uno para el otro.
+
 ## 9. ESTRUCTURA DEL PROYECTO
 
 ```

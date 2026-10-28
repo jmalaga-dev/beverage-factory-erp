@@ -8,6 +8,7 @@ import TablaFiltrable from '../componentes/TablaFiltrable'
 import InputCalculo from '../componentes/InputCalculo'
 import { fmtBs, fmtMoneda, fmtNumero } from '../formato'
 import { evaluar } from '../calculo'
+import { hoyISO, haceDiasISO } from '../fechas'
 
 // Columnas del historial de ventas (tabla plegable con buscador, mejora item 7:
 // la lista crece mucho y solo se consulta puntualmente, no en cada carga).
@@ -28,7 +29,12 @@ function PaginaVentas() {
   const { fechaParaEnviar } = useFechaGlobal()
   const [clientes, setClientes] = useState([])
   const [lotes, setLotes] = useState([])       // lotes de producto terminado con stock
-  const [ventas, setVentas] = useState([])     // ventas registradas
+  const [ventas, setVentas] = useState([])     // ventas registradas (del rango)
+  // Rango del historial, como en Gastos: traer las miles de ventas de una vez
+  // hacía lenta la pantalla, y lo que se busca casi siempre es lo reciente
+  // (p. ej. la última venta de un cliente para Repetirla).
+  const [histDesde, setHistDesde] = useState(haceDiasISO(30))
+  const [histHasta, setHistHasta] = useState(hoyISO())
 
   const [idCliente, setIdCliente] = useState('')
 
@@ -84,13 +90,21 @@ function PaginaVentas() {
     return extra ? `${nombreCompleto} (${extra})` : nombreCompleto
   }
 
+  function cargarHistorial() {
+    const params = new URLSearchParams()
+    if (histDesde) params.set('desde', histDesde)
+    if (histHasta) params.set('hasta', histHasta)
+    apiGet(`/ventas?${params}`).then(setVentas).catch(console.error)
+  }
+
   function cargar() {
     apiGet('/clientes').then(setClientes).catch(console.error)
     apiGet('/lotes-producto-terminado').then(setLotes).catch(console.error)
-    apiGet('/ventas').then(setVentas).catch(console.error)
+    cargarHistorial()
   }
 
   useEffect(() => { cargar() }, [])
+  useEffect(() => { cargarHistorial() }, [histDesde, histHasta])
 
   // Cargar los últimos precios de este cliente al elegirlo (mejora 10.4).
   useEffect(() => {
@@ -177,6 +191,42 @@ function PaginaVentas() {
     setMensaje(pendiente > 0.0001
       ? `Se agregó lo disponible; faltan ${fmtNumero(pendiente, 2)} (ya comprometidos en otras líneas o sin stock)`
       : '')
+  }
+
+  // Repetir una venta anterior: carga cliente, productos, cantidades, precios y
+  // taxi en el formulario SIN registrar nada, para editar y confirmar. Los lotes
+  // NO se copian: cada producto se vuelve a resolver por FIFO con el stock de
+  // hoy, porque el lote de aquella venta puede estar agotado o tener menos.
+  async function repetirVenta(idVenta) {
+    if (lineas.length > 0 && !window.confirm('Esto reemplaza las líneas que estás armando. ¿Seguir?')) return
+    try {
+      const v = await apiGet(`/ventas/${idVenta}`)
+      // Agrupar por producto (una venta pudo salir de varios lotes del mismo
+      // producto); el precio es el de la primera línea de ese producto.
+      const porProducto = new Map()
+      for (const l of v.lineas) {
+        const g = porProducto.get(l.id_producto)
+        if (g) g.cantidad += l.cantidad
+        else porProducto.set(l.id_producto, { cantidad: l.cantidad, precio: l.precio_real, nombre: l.nombre_producto })
+      }
+      const nuevas = []
+      const faltantes = []
+      for (const [idProducto, g] of porProducto) {
+        const r = await apiGet(`/fifo/TERMINADO/${idProducto}?cantidad=${g.cantidad}`)
+        for (const a of r.asignaciones) {
+          nuevas.push({ id_produccion: a.id_lote, cantidad: a.cantidad, precio_texto: String(g.precio) })
+        }
+        if (r.faltante > 0.0001) faltantes.push(`${g.nombre}: faltan ${fmtNumero(r.faltante)}`)
+      }
+      setIdCliente(String(v.id_cliente))
+      setLineas(nuevas)
+      setTaxi(v.taxi ? String(v.taxi) : '')
+      setMensaje(`Venta ${idVenta} cargada para editar — todavía NO está registrada.`
+        + (faltantes.length ? ` Sin stock suficiente → ${faltantes.join('; ')}` : ''))
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+    } catch (e) {
+      setMensaje(e.message)
+    }
   }
 
   function quitarLinea(i) { setLineas(lineas.filter((_, idx) => idx !== i)) }
@@ -427,11 +477,24 @@ function PaginaVentas() {
       <button onClick={registrarVenta}>REGISTRAR VENTA</button>
       {mensaje && <p>{mensaje}</p>}
 
+      <div style={{ margin: '1rem 0 0.3rem' }}>
+        <label>
+          Ventas desde:{' '}
+          <input type="date" value={histDesde} onChange={(e) => setHistDesde(e.target.value)} />
+        </label>
+        <label style={{ marginLeft: '0.5rem' }}>
+          hasta:{' '}
+          <input type="date" value={histHasta} onChange={(e) => setHistHasta(e.target.value)} />
+        </label>
+      </div>
       <TablaFiltrable
         titulo="Ventas registradas"
         filas={ventas}
         columnas={columnasVentas}
-        claveOrden="fecha"
+        claveOrden="id_venta"
+        orden="desc"
+        abiertoInicial={true}
+        acciones={(v) => <button onClick={() => repetirVenta(v.id_venta)}>Repetir</button>}
       />
     </div>
   )

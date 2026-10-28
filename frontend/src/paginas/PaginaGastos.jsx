@@ -36,6 +36,12 @@ function PaginaGastos() {
   // Pago externo de la linea que se esta armando (bloque D)
   const [lotePagadoExterno, setLotePagadoExterno] = useState(false)
   const [loteQuienPago, setLoteQuienPago] = useState('')
+  // Cuánto de la línea pagó esa persona. Vacío = todo. Si es menos que el
+  // monto, la línea se parte en dos al agregarla: la parte externa (fuera del
+  // reparto) y el resto, que sale de tus cuentas por prioridad como cualquier
+  // otra línea. Antes era todo o nada, y el monto terminaba tecleado en el
+  // campo "quién pagó".
+  const [loteMontoExterno, setLoteMontoExterno] = useState('')
   const [lotePreview, setLotePreview] = useState(null)   // { asignaciones, total_fabrica, total_casa, total_externo, saldo_fabrica, saldo_casa }
   const [lotePreviewError, setLotePreviewError] = useState('')
   const [loteMensaje, setLoteMensaje] = useState('')
@@ -80,16 +86,33 @@ function PaginaGastos() {
     if (lotePagadoExterno && loteQuienPago.trim() === '') {
       setLoteMensaje('Indicá quién pagó esa línea'); return
     }
+    if (lotePagadoExterno && /^[\d\s.,+*/-]+$/.test(loteQuienPago.trim())) {
+      setLoteMensaje('En "¿Quién pagó?" va el nombre; el monto que pagó va en "¿Cuánto pagó?"'); return
+    }
+    let montoExterno = montoLinea
+    if (lotePagadoExterno && loteMontoExterno !== '') {
+      montoExterno = evaluar(loteMontoExterno)
+      if (Number.isNaN(montoExterno) || montoExterno <= 0 || montoExterno > montoLinea) {
+        setLoteMensaje('Lo que pagó la otra persona debe ser mayor a 0 y no más que el monto de la línea'); return
+      }
+    }
     const grupo = grupos.find((g) => g.id_grupo === parseInt(loteIdGrupo))
-    setLoteLineas([...loteLineas, {
+    const base = {
       descripcion: loteDescripcion.trim(),
-      monto: montoLinea,
       id_grupo: loteIdGrupo ? parseInt(loteIdGrupo) : null,
       nombreGrupo: grupo ? grupo.nombre : '',
-      pagadoExterno: lotePagadoExterno,
-      quienPago: lotePagadoExterno ? loteQuienPago.trim() : null,
-    }])
+    }
+    const nuevas = !lotePagadoExterno
+      ? [{ ...base, monto: montoLinea, pagadoExterno: false, quienPago: null }]
+      : [{ ...base, monto: montoExterno, pagadoExterno: true, quienPago: loteQuienPago.trim() }]
+    // Pago parcial: el resto queda como línea propia, que entra al reparto.
+    const resto = Math.round((montoLinea - montoExterno) * 100) / 100
+    if (lotePagadoExterno && resto > 0) {
+      nuevas.push({ ...base, monto: resto, pagadoExterno: false, quienPago: null })
+    }
+    setLoteLineas([...loteLineas, ...nuevas])
     setLoteDescripcion(''); setLoteMonto(''); setLoteIdGrupo(''); setLoteMensaje('')
+    setLoteMontoExterno('')
     // "Quién pagó" NO se limpia: normalmente vienen varias seguidas de la misma
     // persona (los albañiles que pagó una misma vez), y re-tipearlo cada vez
     // era justo la molestia que motivó esto.
@@ -154,6 +177,9 @@ function PaginaGastos() {
     const montoNum = evaluar(monto)
     if (Number.isNaN(montoNum)) { setMensaje('El monto no es una operación válida'); return }
     if (pagadoExterno && quienPago.trim() === '') { setMensaje('Indicá quién pagó el gasto'); return }
+    if (pagadoExterno && /^[\d\s.,+*/-]+$/.test(quienPago.trim())) {
+      setMensaje('En "¿Quién pagó?" va el nombre. Si pagó solo una parte, usá la tabla de varios gastos'); return
+    }
     // Si lo cubre un aporte externo, la cuenta no paga nada (neto cero), así que
     // no hace falta que tenga saldo. Solo se valida saldo en un gasto normal.
     const cuenta = cuentas.find((c) => c.id_cuenta === parseInt(idCuenta))
@@ -276,16 +302,29 @@ function PaginaGastos() {
         <div style={{ marginTop: '0.3rem', fontSize: '0.9em' }}>
           <label>
             <input type="checkbox" checked={lotePagadoExterno}
-              onChange={(e) => { setLotePagadoExterno(e.target.checked); if (!e.target.checked) setLoteQuienPago('') }} />
-            {' '}Esta línea la pagó otra persona (no descuenta tus cuentas)
+              onChange={(e) => {
+                setLotePagadoExterno(e.target.checked)
+                if (!e.target.checked) { setLoteQuienPago(''); setLoteMontoExterno('') }
+              }} />
+            {' '}Esta línea la pagó otra persona (toda o una parte)
           </label>
           {lotePagadoExterno && (
             <>
               {' '}
               <input type="text" placeholder="¿Quién pagó? (ej. Juan)"
                 value={loteQuienPago} onChange={(e) => setLoteQuienPago(e.target.value)} />
+              {' '}
+              <InputCalculo value={loteMontoExterno} onChange={setLoteMontoExterno}
+                placeholder="¿Cuánto pagó? (vacío = todo)" width="13rem" decimales={2} />
               <span style={{ marginLeft: '0.4rem', color: '#557', fontSize: '0.85em' }}>
-                se registra el gasto y el aporte que lo cubre; queda fuera del reparto
+                {(() => {
+                  const total = evaluar(loteMonto)
+                  const ext = evaluar(loteMontoExterno)
+                  if (loteMontoExterno !== '' && !Number.isNaN(total) && !Number.isNaN(ext) && ext > 0 && ext < total) {
+                    return `se parte en dos líneas: ${fmtMoneda(ext)} externo (fuera del reparto) + ${fmtMoneda(total - ext)} de tus cuentas`
+                  }
+                  return 'se registra el gasto y el aporte que lo cubre; queda fuera del reparto'
+                })()}
               </span>
             </>
           )}

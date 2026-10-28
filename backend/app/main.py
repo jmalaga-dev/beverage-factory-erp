@@ -127,15 +127,26 @@ async def frontend_antes_que_api(request: Request, call_next):
     interfaz pidiendo /ventas recibe los datos. Las dos cosas conviven en la
     misma direccion.
     """
+    # Cabeceras de cache: la MISMA direccion (/ventas) devuelve HTML o JSON
+    # segun quien pregunta. Sin esto, al apretar F5 en /ventas el navegador
+    # guardaba el HTML y despues le servia esa copia al fetch() de la pantalla,
+    # que recibia la pagina en vez de los datos y mostraba 0 ventas. `Vary`
+    # le dice que la respuesta depende de esas cabeceras, y `no-store` en el
+    # index.html evita que lo guarde.
+    vary = "Sec-Fetch-Mode, Accept"
     if RUTA_DIST.is_dir() and _es_navegacion(request):
-        return FileResponse(RUTA_DIST / "index.html")
-    return await call_next(request)
+        return FileResponse(RUTA_DIST / "index.html",
+                            headers={"Cache-Control": "no-store", "Vary": vary})
+    respuesta = await call_next(request)
+    if not request.url.path.startswith("/assets/"):
+        respuesta.headers["Vary"] = vary
+    return respuesta
 
 
 @app.get("/")
 def inicio():
     if RUTA_DIST.is_dir():
-        return FileResponse(RUTA_DIST / "index.html")
+        return FileResponse(RUTA_DIST / "index.html", headers={"Cache-Control": "no-store"})
     return {"mensaje": "API de Fabrica V2 funcionando"}
 
 
@@ -182,4 +193,4 @@ def servir_frontend(ruta_spa: str):
     if ruta_spa and RUTA_DIST in archivo.parents and archivo.is_file():
         return FileResponse(archivo)
 
-    return FileResponse(RUTA_DIST / "index.html")
+    return FileResponse(RUTA_DIST / "index.html", headers={"Cache-Control": "no-store"})

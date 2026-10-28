@@ -6,6 +6,7 @@ from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
+from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from app.dependencias import get_sesion
@@ -144,23 +145,46 @@ def ultimo_precio_cliente(id_cliente: int, sesion: Session = Depends(get_sesion)
 
 
 @router.get("/ventas")
-def listar_ventas(sesion: Session = Depends(get_sesion)):
-    ventas = sesion.query(Venta).all()
+def listar_ventas(
+    desde: date | None = None,
+    hasta: date | None = None,
+    sesion: Session = Depends(get_sesion),
+):
+    """Ventas con su total, opcionalmente en un rango de fechas (inclusive),
+    de la mas nueva a la mas vieja. Sin rango devuelve todo (lo usa
+    Devoluciones).
+
+    Una sola consulta agrupada: antes eran dos consultas POR VENTA (cliente y
+    detalle), y con miles de ventas la pantalla tardaba varios segundos."""
+    q = (
+        sesion.query(
+            Venta.Id_Venta, Venta.Fecha_Venta, Venta.Taxi_Venta, Cliente.Nombre_Cliente,
+            func.count(Detalle_Venta.Id_Venta),
+            func.coalesce(func.sum(Detalle_Venta.Cantidad_Venta * Detalle_Venta.Precio_Venta_Real), 0),
+        )
+        .outerjoin(Cliente, Cliente.Id_Cliente == Venta.Id_Cliente)
+        .outerjoin(Detalle_Venta, Detalle_Venta.Id_Venta == Venta.Id_Venta)
+        .group_by(Venta.Id_Venta, Venta.Fecha_Venta, Venta.Taxi_Venta, Cliente.Nombre_Cliente)
+    )
+    if desde is not None:
+        q = q.filter(Venta.Fecha_Venta >= desde)
+    if hasta is not None:
+        q = q.filter(Venta.Fecha_Venta <= hasta)
     resultado = []
-    for v in ventas:
-        cliente = sesion.get(Cliente, v.Id_Cliente)
-        detalles = sesion.query(Detalle_Venta).filter_by(Id_Venta=v.Id_Venta).all()
+    for id_venta, fecha, taxi_venta, nombre_cliente, n_lineas, bruto in q.order_by(
+        Venta.Fecha_Venta.desc(), Venta.Id_Venta.desc()
+    ):
         # "total" es lo que REALMENTE entro (neto), no lo que pago el cliente:
         # asi el listado coincide con los movimientos de caja de esa venta, y el
         # bruto se obtiene sumando el taxi en vez de restandolo. El bruto va
         # igual, para la pantalla de devoluciones (que reembolsa lo pagado).
-        bruto = sum(float(d.Cantidad_Venta) * float(d.Precio_Venta_Real) for d in detalles)
-        taxi = float(v.Taxi_Venta or 0)
+        bruto = float(bruto)
+        taxi = float(taxi_venta or 0)
         resultado.append({
-            "id_venta": v.Id_Venta,
-            "cliente": cliente.Nombre_Cliente if cliente else "?",
-            "fecha": str(v.Fecha_Venta),
-            "lineas": len(detalles),
+            "id_venta": id_venta,
+            "cliente": nombre_cliente or "?",
+            "fecha": str(fecha),
+            "lineas": n_lineas,
             "total": round(bruto - taxi, 2),
             "taxi": round(taxi, 2),
             "bruto": round(bruto, 2),
@@ -184,6 +208,9 @@ def detalle_venta(id_venta: int, sesion: Session = Depends(get_sesion)):
         producto = sesion.get(Producto_Terminado, produccion.Id_Producto_Terminado) if produccion else None
         lineas.append({
             "id_produccion": d.Id_Produccion,
+            # id_producto: lo usa "Repetir venta" para volver a resolver por FIFO
+            # (el lote original puede estar agotado).
+            "id_producto": produccion.Id_Producto_Terminado if produccion else None,
             "nombre_producto": producto.Descripcion_Producto_Terminado if producto else "?",
             "cantidad": float(d.Cantidad_Venta),
             "precio_real": float(d.Precio_Venta_Real),
@@ -192,6 +219,7 @@ def detalle_venta(id_venta: int, sesion: Session = Depends(get_sesion)):
     taxi = float(venta.Taxi_Venta or 0)
     return {
         "id_venta": venta.Id_Venta,
+        "id_cliente": venta.Id_Cliente,
         "cliente": cliente.Nombre_Cliente if cliente else "?",
         "fecha": str(venta.Fecha_Venta),
         "lineas": lineas,
