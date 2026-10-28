@@ -24,9 +24,37 @@
 
   /* Color de la fecha global segun sea pasada, hoy, o futura (item 7). El
      color nunca es la unica pista: siempre va con un texto al lado. */
-  --fecha-pasada: #a06000;
+  --fecha-pasada: #a05a00;
   --fecha-hoy: #0a7d2c;
   --fecha-futura: #c62828;
+
+  /* ===== Tokens de la paleta (mejora 6.9) =====
+     Un solo lugar para los colores con significado. Las pantallas usan
+     var(--exito) etc. en vez de '#a00' suelto: así el tema oscuro funciona
+     solo (cada token tiene su versión abajo) y un mismo significado siempre
+     tiene el mismo color. Cada estado trae su fondo (-bg) para avisos en caja. */
+  --exito: #15803d;
+  --exito-bg: rgba(21, 128, 61, 0.09);
+  --aviso: #a05a00;
+  --aviso-bg: rgba(217, 119, 6, 0.12);
+  --error: #c62828;
+  --error-bg: rgba(198, 40, 40, 0.08);
+  --apagado: #6b7280;
+  --info: #1d4ed8;
+  --info-bg: rgba(29, 78, 216, 0.07);
+  /* Superficie: el fondo "apenas distinto" de tarjetas y filas alternadas. */
+  --superficie: #f6f6f8;
+  --superficie-2: #eeeef2;
+
+  /* Un color por grupo del menú: el título y el borde de cada pantalla toman
+     el de su grupo, así se sabe dónde se está sin leer. Elegidos lejos entre
+     sí en el círculo cromático (gris-azul, verde azulado, azul, violeta,
+     rojizo) y sin el verde/rojo puros, que ya significan éxito/error. */
+  --grupo-configurar: #475569;
+  --grupo-produccion: #0f766e;
+  --grupo-ventas: #2563eb;
+  --grupo-finanzas: #7c3aed;
+  --grupo-cierre: #be123c;
 
   --sans: system-ui, 'Segoe UI', Roboto, sans-serif;
   --heading: system-ui, 'Segoe UI', Roboto, sans-serif;
@@ -74,6 +102,25 @@
     --fecha-pasada: #d99a2b;
     --fecha-hoy: #4ade80;
     --fecha-futura: #f87171;
+
+    /* Tokens 6.9 en oscuro: más luminosos para mantener el contraste. */
+    --exito: #4ade80;
+    --exito-bg: rgba(74, 222, 128, 0.10);
+    --aviso: #f5b942;
+    --aviso-bg: rgba(245, 185, 66, 0.12);
+    --error: #f87171;
+    --error-bg: rgba(248, 113, 113, 0.12);
+    --apagado: #8b919c;
+    --info: #93b4ff;
+    --info-bg: rgba(147, 180, 255, 0.10);
+    --superficie: #1d1e26;
+    --superficie-2: #252631;
+
+    --grupo-configurar: #94a3b8;
+    --grupo-produccion: #2dd4bf;
+    --grupo-ventas: #60a5fa;
+    --grupo-finanzas: #a78bfa;
+    --grupo-cierre: #fb7185;
   }
 
   #social .button-icon {

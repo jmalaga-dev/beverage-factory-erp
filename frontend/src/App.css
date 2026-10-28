@@ -221,7 +221,7 @@
 .tabla-balance .op {
   display: inline-block;
   width: 1em;
-  color: var(--accent);
+  color: var(--grupo, var(--accent));
   font-weight: 600;
 }
 
@@ -250,8 +250,8 @@
 
 /* Los escenarios: línea de cierre y fondo, para que salten a la vista. */
 .bal-subtotal td {
-  border-top: 2px solid var(--accent-border);
-  background: var(--accent-bg);
+  border-top: 2px solid color-mix(in srgb, var(--grupo, var(--accent)) 55%, transparent);
+  background: color-mix(in srgb, var(--grupo, var(--accent)) 9%, transparent);
   color: var(--text-h);
   font-weight: 600;
   padding-top: 7px;
@@ -259,7 +259,7 @@
 }
 
 .bal-subtotal.bal-destacado td {
-  border-bottom: 2px solid var(--accent-border);
+  border-bottom: 2px solid color-mix(in srgb, var(--grupo, var(--accent)) 55%, transparent);
   text-transform: none;
 }
 
@@ -279,12 +279,7 @@
 
 /* Un subtotal en rojo es plata que falta: se ve sin leer el número. */
 .tabla-balance .negativo {
-  color: #d64550;
-}
-@media (prefers-color-scheme: dark) {
-  .tabla-balance .negativo {
-    color: #ff8a94;
-  }
+  color: var(--error);
 }
 
 /* Impresión / PDF: deja solo el reporte en el papel. Oculta el menú de
@@ -392,3 +387,357 @@
 /* Etiquetas de los selectores de foto, con el mismo codigo de color. */
 .etiqueta-foto-a { color: var(--foto-a); }
 .etiqueta-foto-b { color: var(--foto-b); }
+
+/* ==========================================================
+   Encabezado, menu y marco de pantalla (mejora 6.9)
+   ==========================================================
+   Cada grupo del menu tiene su color (--grupo-* en index.css). El menu y
+   el <main> reciben --grupo por style, y todo lo de abajo pinta con esa
+   variable: asi el CSS no repite una regla por grupo. */
+
+.encabezado {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  padding: 0.75rem 1rem 0.5rem;
+}
+
+.encabezado__marca {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
+.encabezado__marca img {
+  border-radius: 10px;
+}
+
+/* El h1 global (56px, del template de Vite) es de portada; acá el nombre
+   solo identifica la app y le deja el protagonismo a la pantalla. */
+.encabezado h1 {
+  font-size: 28px;
+  letter-spacing: -0.5px;
+  margin: 0;
+  font-weight: 600;
+}
+
+/* --- Menu --- */
+.menu {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+  padding: 0.25rem 0.5rem 0;
+  border-bottom: 1px solid var(--border);
+}
+
+.menu-grupo {
+  position: relative;
+  display: inline-block;
+}
+
+.menu-grupo__titulo {
+  background: none;
+  border: none;
+  border-bottom: 3px solid transparent;
+  font: inherit;
+  cursor: pointer;
+  color: var(--text);
+  padding: 6px 12px;
+  border-radius: 6px 6px 0 0;
+}
+
+/* El punto de color anticipa el color de la seccion antes de entrar. */
+.menu-grupo__titulo::before {
+  content: '';
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--grupo);
+  margin-right: 7px;
+  vertical-align: 1px;
+}
+
+.menu-grupo__titulo:hover {
+  background: var(--superficie);
+  color: var(--text-h);
+}
+
+/* Grupo de la pantalla actual: texto en su color y subrayado grueso. */
+.menu-grupo--activa .menu-grupo__titulo {
+  color: var(--grupo);
+  border-bottom-color: var(--grupo);
+  font-weight: 600;
+}
+
+.menu-grupo__lista {
+  position: absolute;
+  z-index: 10;
+  top: 100%;
+  left: 0;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--grupo);
+  border-radius: 0 0 8px 8px;
+  box-shadow: var(--shadow);
+  list-style: none;
+  margin: 0;
+  padding: 4px;
+  min-width: 200px;
+  text-align: left;
+}
+
+.menu-grupo__lista hr {
+  border: none;
+  border-top: 1px solid var(--border);
+  margin: 4px 0;
+}
+
+.menu-grupo__lista a {
+  display: block;
+  padding: 6px 10px;
+  border-radius: 5px;
+  color: var(--text);
+  text-decoration: none;
+}
+
+.menu-grupo__lista a:hover {
+  background: var(--superficie);
+  color: var(--text-h);
+}
+
+.menu-grupo__lista a.active {
+  color: var(--grupo);
+  font-weight: 600;
+  background: color-mix(in srgb, var(--grupo) 10%, transparent);
+}
+
+/* --- Pantalla --- */
+/* Borde superior y titulos en el color del grupo: se sabe en que seccion
+   se esta sin leer. Sin grupo (ruta desconocida) queda el color de texto. */
+.pantalla {
+  border-top: 4px solid var(--grupo, var(--border));
+  padding: 0.5rem 1rem 2rem;
+}
+
+.pantalla h2 {
+  color: var(--grupo, var(--text-h));
+  margin-top: 1.25rem;
+}
+
+/* "Ventas › Registrar venta": la ubicacion, chica, arriba a la izquierda. */
+.pantalla__miga {
+  text-align: left;
+  font-size: 0.8em;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--grupo, var(--text));
+}
+
+/* ==========================================================
+   Tablas (mejora 6.9)
+   ==========================================================
+   Un solo estilo para todas, en vez de border="1" en cada una. La del
+   balance queda afuera: tiene su propio aspecto de planilla contable. */
+
+table:not(.tabla-balance) {
+  border-collapse: collapse;
+  font-size: 15px;
+  margin: 0.25rem 0 0.75rem;
+}
+
+/* Encabezado fijo: al hacer scroll en una tabla larga se sigue viendo que
+   es cada columna. La linea de abajo va con box-shadow y no con border:
+   con border-collapse, el borde de una celda "sticky" se queda atras al
+   despegarse y el encabezado queda sin linea. */
+table:not(.tabla-balance) th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--superficie-2);
+  color: var(--text-h);
+  font-weight: 600;
+  text-align: left;
+  padding: 7px 10px;
+  box-shadow: inset 0 -2px 0 var(--grupo, var(--border));
+}
+
+/* Texto a la izquierda (antes todo heredaba el centrado de #root): se lee
+   de corrido y el ojo no salta de una fila a otra. */
+table:not(.tabla-balance) td {
+  text-align: left;
+  padding: 5px 10px;
+  border-bottom: 1px solid var(--border);
+}
+
+/* Filas alternadas: guian el ojo a lo largo de una fila ancha. Van en el
+   <tr> y no en el <td> para que un fondo de estado puesto en la fila
+   (credito, partida, saldada) siga ganando. */
+table:not(.tabla-balance) tbody tr:nth-child(even) {
+  background: var(--superficie);
+}
+
+table:not(.tabla-balance) tbody tr:hover {
+  background: color-mix(in srgb, var(--grupo, var(--accent)) 8%, transparent);
+}
+
+.fila-total td {
+  font-weight: 700;
+  color: var(--text-h);
+  border-top: 2px solid var(--border);
+}
+
+/* Numeros a la derecha y con cifras de ancho fijo: las columnas de miles
+   quedan alineadas entre filas. El selector repite el :not de arriba a
+   proposito: `table .num` solo pesa menos que `table:not(...) td` (el :not
+   cuenta como una clase) y perdia el text-align. */
+table:not(.tabla-balance) :is(td, th).num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* Tablas sueltas: className="num-c3 num-c4" alinea a la derecha las
+   columnas 3 y 4 (encabezado y celdas) sin marcar celda por celda. */
+.num-c2 :is(th, td):nth-child(2),
+.num-c3 :is(th, td):nth-child(3),
+.num-c4 :is(th, td):nth-child(4),
+.num-c5 :is(th, td):nth-child(5),
+.num-c6 :is(th, td):nth-child(6),
+.num-c7 :is(th, td):nth-child(7),
+.num-c8 :is(th, td):nth-child(8),
+.num-c9 :is(th, td):nth-child(9),
+.num-c10 :is(th, td):nth-child(10),
+.num-c11 :is(th, td):nth-child(11),
+.num-c12 :is(th, td):nth-child(12) {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* ==========================================================
+   Formularios (mejora 6.9)
+   ========================================================== */
+
+/* Campos y botones: un estilo base para toda la app. Antes eran los del
+   navegador (chicos, grises, distintos en cada tema). Los casilleros y
+   radios quedan como estan: con padding y borde se deforman. */
+input:not([type='checkbox']):not([type='radio']),
+select,
+textarea {
+  font: inherit;
+  font-size: 14px;
+  padding: 4px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: var(--text-h);
+  margin: 2px;
+}
+
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+button:focus-visible {
+  outline: 2px solid var(--grupo, var(--accent));
+  outline-offset: 1px;
+}
+
+button {
+  font: inherit;
+  font-size: 14px;
+  padding: 4px 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--superficie-2);
+  color: var(--text-h);
+  cursor: pointer;
+  margin: 2px;
+}
+
+button:hover:not(:disabled) {
+  border-color: var(--grupo, var(--accent));
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Tarjeta: agrupa un formulario completo (titulo, campos y su boton) en un
+   fondo apenas distinto. Con varias en la misma pantalla (compra suelta,
+   compra en tabla, pliego) se ve donde termina una y empieza la otra. El
+   filete izquierdo repite el color del grupo. */
+.tarjeta {
+  background: var(--superficie);
+  border: 1px solid var(--border);
+  border-left: 4px solid var(--grupo, var(--border));
+  border-radius: 10px;
+  padding: 0.25rem 1rem 1rem;
+  margin: 1rem 0;
+}
+
+/* Formulario de una sola fila (alta en Catálogos): misma tarjeta, sin el
+   aire que necesita un formulario con titulo. */
+.tarjeta--compacta {
+  padding: 0.5rem 0.75rem;
+  margin: 0.5rem 0;
+}
+
+.tarjeta--compacta button.boton-principal {
+  margin-top: 2px;
+  padding: 4px 16px;
+}
+
+/* Dentro de la tarjeta la tabla de lineas va sobre el fondo de la pagina,
+   para que sus filas alternadas no se confundan con el fondo de la tarjeta. */
+.tarjeta table:not(.tabla-balance) {
+  background: var(--bg);
+}
+
+/* El boton que guarda (REGISTRAR VENTA, Registrar compra...): el unico
+   lleno de color en la tarjeta, asi se encuentra sin buscarlo entre los
+   "Agregar linea" y "quitar". */
+button.boton-principal {
+  background: var(--grupo, var(--accent));
+  border-color: transparent;
+  color: #fff;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 7px 22px;
+  margin-top: 0.5rem;
+  box-shadow: var(--shadow);
+}
+
+button.boton-principal:hover:not(:disabled) {
+  border-color: transparent;
+  filter: brightness(1.1);
+}
+
+/* En oscuro los colores de grupo son claros: el texto blanco no se lee. */
+@media (prefers-color-scheme: dark) {
+  button.boton-principal {
+    color: #111;
+  }
+}
+
+@media print {
+  table:not(.tabla-balance) th {
+    position: static;
+    box-shadow: none;
+    background: none;
+  }
+}
+
+@media print {
+  .pantalla {
+    border-top: none;
+  }
+  .pantalla h2 {
+    color: #000;
+  }
+}

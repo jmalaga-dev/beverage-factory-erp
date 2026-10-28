@@ -144,46 +144,48 @@ function PaginaClientes() {
 
   return (
     <div>
-      <h2>Nuevo cliente</h2>
-
-      <div>
-        <input type="text" placeholder="Nombre"
-          value={nombre} onChange={(e) => setNombre(e.target.value)} />
-        <input type="text" placeholder="Apellido"
-          value={apellido} onChange={(e) => setApellido(e.target.value)} />
-        <input type="text" placeholder="Celular"
-          value={celular} onChange={(e) => setCelular(e.target.value)} />
-        <input type="text" placeholder="Licorería"
-          value={licoreria} onChange={(e) => setLicoreria(e.target.value)} />
-
-        <SelectorBuscable
-          opciones={sectoresHabilitados}
-          valor={idSector}
-          onCambiar={setIdSector}
-          obtenerId={(s) => s.id_sector}
-          obtenerTexto={(s) => s.nombre}
-          placeholder="-- Sin sector --"
-        />
+      <section className="tarjeta">
+        <h2>Nuevo cliente</h2>
 
         <div>
-          <input type="text" placeholder="Link de Google Maps"
-            value={linkMaps} onChange={(e) => setLinkMaps(e.target.value)} />
-          <button onClick={extraerCoordenadas}>Extraer coordenadas</button>
-        </div>
-        <div>
-          <input type="text" placeholder="Latitud"
-            value={latitud} onChange={(e) => setLatitud(e.target.value)} />
-          <input type="text" placeholder="Longitud"
-            value={longitud} onChange={(e) => setLongitud(e.target.value)} />
+          <input type="text" placeholder="Nombre"
+            value={nombre} onChange={(e) => setNombre(e.target.value)} />
+          <input type="text" placeholder="Apellido"
+            value={apellido} onChange={(e) => setApellido(e.target.value)} />
+          <input type="text" placeholder="Celular"
+            value={celular} onChange={(e) => setCelular(e.target.value)} />
+          <input type="text" placeholder="Licorería"
+            value={licoreria} onChange={(e) => setLicoreria(e.target.value)} />
+
+          <SelectorBuscable
+            opciones={sectoresHabilitados}
+            valor={idSector}
+            onCambiar={setIdSector}
+            obtenerId={(s) => s.id_sector}
+            obtenerTexto={(s) => s.nombre}
+            placeholder="-- Sin sector --"
+          />
+
+          <div>
+            <input type="text" placeholder="Link de Google Maps"
+              value={linkMaps} onChange={(e) => setLinkMaps(e.target.value)} />
+            <button onClick={extraerCoordenadas}>Extraer coordenadas</button>
+          </div>
+          <div>
+            <input type="text" placeholder="Latitud"
+              value={latitud} onChange={(e) => setLatitud(e.target.value)} />
+            <input type="text" placeholder="Longitud"
+              value={longitud} onChange={(e) => setLongitud(e.target.value)} />
+          </div>
+
+          <button className="boton-principal" onClick={crearCliente}>Agregar cliente</button>
         </div>
 
-        <button onClick={crearCliente}>Agregar cliente</button>
-      </div>
-
-      {mensaje && <p>{mensaje}</p>}
+        {mensaje && <p>{mensaje}</p>}
+      </section>
 
       <h2>Clientes</h2>
-      <table border="1">
+      <table>
         <thead>
           <tr>
             <th>Nombre</th><th>Apellido</th><th>Celular</th><th>Licorería</th>

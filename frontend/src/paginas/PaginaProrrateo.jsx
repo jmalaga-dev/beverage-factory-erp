@@ -140,7 +140,7 @@ function PaginaProrrateo() {
   return (
     <div>
       <h2>Cierre de mes — prorrateo de gastos</h2>
-      <p style={{ fontSize: '0.85em', color: '#666', marginTop: 0 }}>
+      <p style={{ fontSize: '0.85em', color: 'var(--apagado)', marginTop: 0 }}>
         Registra el monto real de cada gasto del mes (luz, agua…), págalos, y
         reparte el total entre los productos según las <strong>horas-hombre</strong>
         {' '}(directas + heredadas) que cada uno consumió ese mes. Solo se puede
@@ -151,129 +151,133 @@ function PaginaProrrateo() {
         Mes <input type="month" value={anioMes} onChange={(e) => cambiarMes(e.target.value)} />
       </div>
 
-      {mensaje && <p style={{ color: '#a06000' }}>{mensaje}</p>}
+      {mensaje && <p style={{ color: 'var(--aviso)' }}>{mensaje}</p>}
 
       {/* ===== Gastos del mes ===== */}
-      <h3>Gastos del mes</h3>
-      {preview?.ya_prorrateado ? (
-        <p style={{ color: '#888' }}>
-          Este mes ya fue prorrateado: no se pueden agregar ni corregir gastos.
-        </p>
-      ) : (
-        <>
-          <div style={{ margin: '0.4rem 0' }}>
-            <label style={{ fontSize: '0.85em', color: '#666' }}>
-              <input type="checkbox" checked={soloFaltantes}
-                onChange={(e) => { setSoloFaltantes(e.target.checked); setSelGasto(''); setMonto(''); setOrigenMonto('') }} />
-              {' '}Mostrar solo los que faltan cargar
-            </label>
-          </div>
-          <div style={{ margin: '0.4rem 0' }}>
-            <SelectorBuscable
-              opciones={opcionesGasto}
-              valor={selGasto}
-              onCambiar={elegirGasto}
-              obtenerId={(g) => g.id_gasto_extra}
-              obtenerTexto={(g) => `${g.descripcion} (típico ${fmtMoneda(g.precio_mensual)} Bs)`}
-              placeholder="-- Gasto recurrente --"
-            />
-            <InputCalculo value={monto} onChange={setMonto} placeholder="Monto de este mes" decimales={2} />
-            {origenMonto && (
-              <span style={{ marginLeft: '0.4rem', color: '#557', fontSize: '0.85em' }}>
-                sugerido según {origenMonto} — editable
-              </span>
-            )}
-            <button onClick={agregarMonto}>Guardar monto</button>
-          </div>
-        </>
-      )}
+      <section className="tarjeta">
+        <h3>Gastos del mes</h3>
+        {preview?.ya_prorrateado ? (
+          <p style={{ color: 'var(--apagado)' }}>
+            Este mes ya fue prorrateado: no se pueden agregar ni corregir gastos.
+          </p>
+        ) : (
+          <>
+            <div style={{ margin: '0.4rem 0' }}>
+              <label style={{ fontSize: '0.85em', color: 'var(--apagado)' }}>
+                <input type="checkbox" checked={soloFaltantes}
+                  onChange={(e) => { setSoloFaltantes(e.target.checked); setSelGasto(''); setMonto(''); setOrigenMonto('') }} />
+                {' '}Mostrar solo los que faltan cargar
+              </label>
+            </div>
+            <div style={{ margin: '0.4rem 0' }}>
+              <SelectorBuscable
+                opciones={opcionesGasto}
+                valor={selGasto}
+                onCambiar={elegirGasto}
+                obtenerId={(g) => g.id_gasto_extra}
+                obtenerTexto={(g) => `${g.descripcion} (típico ${fmtMoneda(g.precio_mensual)} Bs)`}
+                placeholder="-- Gasto recurrente --"
+              />
+              <InputCalculo value={monto} onChange={setMonto} placeholder="Monto de este mes" decimales={2} />
+              {origenMonto && (
+                <span style={{ marginLeft: '0.4rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
+                  sugerido según {origenMonto} — editable
+                </span>
+              )}
+              <button className="boton-principal" onClick={agregarMonto}>Guardar monto</button>
+            </div>
+          </>
+        )}
 
-      {estado && estado.detalle.length > 0 ? (
-        <table border="1" style={{ borderCollapse: 'collapse' }}>
-          <thead>
-            <tr><th>Gasto</th><th>Monto</th><th>Estado</th><th>Pago</th></tr>
-          </thead>
-          <tbody>
-            {estado.detalle.map((g) => (
-              <tr key={g.id_gasto_extra_mes}>
-                <td>{g.descripcion}</td>
-                <td style={{ textAlign: 'right' }}>{fmtMoneda(g.monto)}</td>
-                <td>{g.pagado ? `✅ pagado (${g.fecha_pago}, ${g.cuenta_pago})` : '⏳ pendiente'}</td>
-                <td>
-                  {!g.pagado ? (
-                    <>
-                      <SelectorBuscable
-                        opciones={cuentas.filter((c) => c.habilitado)}
-                        valor={cuentaPago[g.id_gasto_extra_mes] || ''}
-                        onCambiar={(v) => setCuentaPago({ ...cuentaPago, [g.id_gasto_extra_mes]: v })}
-                        obtenerId={(c) => c.id_cuenta}
-                        obtenerTexto={(c) => `${c.nombre} (${fmtMoneda(c.saldo)})`}
-                        placeholder="-- Cuenta --"
-                      />
-                      {' '}<button onClick={() => pagar(g.id_gasto_extra_mes)}>Pagar</button>
-                    </>
-                  ) : (
-                    /* Anular el pago (bloque B): unica via para corregir el monto
-                       de un gasto ya pagado. Se oculta si el mes ya fue
-                       prorrateado -- ese reparto se calculo con este monto. */
-                    !preview?.ya_prorrateado && (
-                      <button onClick={() => anularPago(g)}>Anular pago</button>
-                    )
-                  )}
-                </td>
+        {estado && estado.detalle.length > 0 ? (
+          <table className="num-c2">
+            <thead>
+              <tr><th>Gasto</th><th>Monto</th><th>Estado</th><th>Pago</th></tr>
+            </thead>
+            <tbody>
+              {estado.detalle.map((g) => (
+                <tr key={g.id_gasto_extra_mes}>
+                  <td>{g.descripcion}</td>
+                  <td style={{ textAlign: 'right' }}>{fmtMoneda(g.monto)}</td>
+                  <td>{g.pagado ? `✅ pagado (${g.fecha_pago}, ${g.cuenta_pago})` : '⏳ pendiente'}</td>
+                  <td>
+                    {!g.pagado ? (
+                      <>
+                        <SelectorBuscable
+                          opciones={cuentas.filter((c) => c.habilitado)}
+                          valor={cuentaPago[g.id_gasto_extra_mes] || ''}
+                          onCambiar={(v) => setCuentaPago({ ...cuentaPago, [g.id_gasto_extra_mes]: v })}
+                          obtenerId={(c) => c.id_cuenta}
+                          obtenerTexto={(c) => `${c.nombre} (${fmtMoneda(c.saldo)})`}
+                          placeholder="-- Cuenta --"
+                        />
+                        {' '}<button onClick={() => pagar(g.id_gasto_extra_mes)}>Pagar</button>
+                      </>
+                    ) : (
+                      /* Anular el pago (bloque B): unica via para corregir el monto
+                         de un gasto ya pagado. Se oculta si el mes ya fue
+                         prorrateado -- ese reparto se calculo con este monto. */
+                      !preview?.ya_prorrateado && (
+                        <button onClick={() => anularPago(g)}>Anular pago</button>
+                      )
+                    )}
+                  </td>
+                </tr>
+              ))}
+              <tr style={{ fontWeight: 'bold' }}>
+                <td>Total</td><td style={{ textAlign: 'right' }}>{fmtMoneda(estado.total)}</td>
+                <td colSpan={2}>{estado.pagados}/{estado.cantidad} pagados</td>
               </tr>
-            ))}
-            <tr style={{ fontWeight: 'bold' }}>
-              <td>Total</td><td style={{ textAlign: 'right' }}>{fmtMoneda(estado.total)}</td>
-              <td colSpan={2}>{estado.pagados}/{estado.cantidad} pagados</td>
-            </tr>
-          </tbody>
-        </table>
-      ) : (
-        <p style={{ color: '#888' }}>Aún no registraste gastos para este mes.</p>
-      )}
+            </tbody>
+          </table>
+        ) : (
+          <p style={{ color: 'var(--apagado)' }}>Aún no registraste gastos para este mes.</p>
+        )}
+      </section>
 
       {/* ===== Prorrateo ===== */}
-      <h3>Reparto entre productos (por horas-hombre)</h3>
-      {preview && (
-        <>
-          {preview.productos.length > 0 ? (
-            <table border="1" style={{ borderCollapse: 'collapse' }}>
-              <thead>
-                <tr><th>Producto</th><th>Horas del mes</th><th>%</th><th>Gasto asignado</th></tr>
-              </thead>
-              <tbody>
-                {preview.productos.map((p) => (
-                  <tr key={p.id_producto}>
-                    <td>{p.nombre}</td>
-                    <td style={{ textAlign: 'right' }}>{fmtNumero(p.horas, 2)}</td>
-                    <td style={{ textAlign: 'right' }}>{fmtNumero(p.fraccion, 2)}%</td>
-                    <td style={{ textAlign: 'right' }}>{fmtMoneda(p.asignado_total)}</td>
+      <section className="tarjeta">
+        <h3>Reparto entre productos (por horas-hombre)</h3>
+        {preview && (
+          <>
+            {preview.productos.length > 0 ? (
+              <table className="num-c2 num-c3 num-c4">
+                <thead>
+                  <tr><th>Producto</th><th>Horas del mes</th><th>%</th><th>Gasto asignado</th></tr>
+                </thead>
+                <tbody>
+                  {preview.productos.map((p) => (
+                    <tr key={p.id_producto}>
+                      <td>{p.nombre}</td>
+                      <td style={{ textAlign: 'right' }}>{fmtNumero(p.horas, 2)}</td>
+                      <td style={{ textAlign: 'right' }}>{fmtNumero(p.fraccion, 2)}%</td>
+                      <td style={{ textAlign: 'right' }}>{fmtMoneda(p.asignado_total)}</td>
+                    </tr>
+                  ))}
+                  <tr style={{ fontWeight: 'bold' }}>
+                    <td>Total</td>
+                    <td style={{ textAlign: 'right' }}>{fmtNumero(preview.total_horas, 2)}</td>
+                    <td></td>
+                    <td style={{ textAlign: 'right' }}>{fmtMoneda(preview.total_gastos)}</td>
                   </tr>
-                ))}
-                <tr style={{ fontWeight: 'bold' }}>
-                  <td>Total</td>
-                  <td style={{ textAlign: 'right' }}>{fmtNumero(preview.total_horas, 2)}</td>
-                  <td></td>
-                  <td style={{ textAlign: 'right' }}>{fmtMoneda(preview.total_gastos)}</td>
-                </tr>
-              </tbody>
-            </table>
-          ) : (
-            <p style={{ color: '#888' }}>No hay producción con horas registrada ese mes.</p>
-          )}
-
-          <p style={{ marginTop: '0.6rem' }}>
-            {preview.ya_prorrateado ? (
-              <span style={{ color: 'green' }}>✅ Este mes ya fue prorrateado.</span>
-            ) : preview.puede ? (
-              <button onClick={ejecutar} style={{ fontWeight: 'bold' }}>EJECUTAR PRORRATEO</button>
+                </tbody>
+              </table>
             ) : (
-              <span style={{ color: '#a06000' }}>No se puede prorratear todavía: {preview.motivo}</span>
+              <p style={{ color: 'var(--apagado)' }}>No hay producción con horas registrada ese mes.</p>
             )}
-          </p>
-        </>
-      )}
+
+            <p style={{ marginTop: '0.6rem' }}>
+              {preview.ya_prorrateado ? (
+                <span style={{ color: 'var(--exito)' }}>✅ Este mes ya fue prorrateado.</span>
+              ) : preview.puede ? (
+                <button className="boton-principal" onClick={ejecutar}>EJECUTAR PRORRATEO</button>
+              ) : (
+                <span style={{ color: 'var(--aviso)' }}>No se puede prorratear todavía: {preview.motivo}</span>
+              )}
+            </p>
+          </>
+        )}
+      </section>
     </div>
   )
 }

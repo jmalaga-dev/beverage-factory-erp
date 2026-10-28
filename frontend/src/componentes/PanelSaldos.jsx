@@ -44,16 +44,16 @@ function PanelSaldos() {
     <div style={{ textAlign: 'center', marginBottom: '0.5rem' }}>
       <button onClick={alternar} style={{
         background: 'none', border: 'none', font: 'inherit', cursor: 'pointer',
-        color: 'var(--accent)', fontSize: '0.9em',
+        color: 'var(--apagado)', fontSize: '0.9em',
       }}>
         {abierto ? '▾' : '▸'} Saldos por cuenta
       </button>
 
       {abierto && (
         <div style={{ display: 'inline-block', marginTop: '0.3rem', textAlign: 'left' }}>
-          {error && <p style={{ color: '#a00', fontSize: '0.85em' }}>{error}</p>}
+          {error && <p style={{ color: 'var(--error)', fontSize: '0.85em' }}>{error}</p>}
           {!error && (
-            <table border="1" style={{ borderCollapse: 'collapse', fontSize: '0.9em' }}>
+            <table className="num-c3" style={{ fontSize: '0.9em' }}>
               <thead>
                 <tr><th>Cuenta</th><th>Rol</th><th>Saldo</th></tr>
               </thead>

@@ -57,7 +57,12 @@ El orden importa: cada paso usa lo que cargó el anterior.
 
 ## 3. Pantalla por pantalla
 
-El menú tiene cinco grupos.
+El menú tiene cinco grupos, cada uno con su color: **Configurar** gris
+azulado, **Producción** verde azulado, **Ventas** azul, **Finanzas** violeta y
+**Cierre** rojizo. La pantalla abierta toma el color de su grupo (borde de
+arriba, títulos y la ubicación, p. ej. "PRODUCCIÓN › COMPRAS"), así se sabe
+dónde se está sin leer. Cada formulario va en una tarjeta y su botón de
+guardar es el único lleno de color.
 
 ### Configurar
 
@@ -224,6 +229,12 @@ Esta sección es el atajo para responder preguntas sin releer el proyecto.
 - **Pantalla → archivo:** la ruta `/ventas` es `PaginaVentas.jsx`, que llama a
   `rutas/ventas.py`, que usa `servicios/ventas.py`. Mismo patrón en todas.
   El menú está en `frontend/src/App.jsx` (`categorias`).
+- **Estilos:** colores como tokens en `frontend/src/index.css` (éxito,
+  aviso, error, apagado, info, superficie y `--grupo-*`, en claro y oscuro);
+  reglas en `frontend/src/App.css` (encabezado, menú, `.pantalla`, tablas,
+  `.tarjeta`, `.boton-principal`). Nada de colores sueltos en `style={{}}`:
+  usar `var(--error)` etc. Columnas numéricas de una tabla suelta:
+  `className="num-c3"`.
 - **Piezas reutilizables:** `SelectorBuscable`, `SelectorFifo`,
   `TablaFiltrable` (con `acciones`), `InputCalculo` (acepta operaciones como
   `500*0.25`), `CantidadPaquetes`, `FechaGlobal` (contexto + localStorage).

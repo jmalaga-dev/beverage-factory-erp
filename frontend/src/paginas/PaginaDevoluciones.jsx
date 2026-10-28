@@ -34,8 +34,8 @@ function InsumosNuevos({ lotesCompra, jornadas, value, onChange }) {
   const nombreJor = (id) => { const j = jornadas.find((x) => x.id_jornada === id); return j ? `${j.nombre_trabajador} (${j.fecha})` : `Jornada ${id}` }
 
   return (
-    <div style={{ borderLeft: '3px solid #ccd', paddingLeft: '0.6rem', margin: '0.4rem 0' }}>
-      <div style={{ fontSize: '0.85em', color: '#557' }}>Insumos nuevos (opcional: tapas, etiquetas, trabajo)</div>
+    <div style={{ borderLeft: '3px solid var(--border)', paddingLeft: '0.6rem', margin: '0.4rem 0' }}>
+      <div style={{ fontSize: '0.85em', color: 'var(--apagado)' }}>Insumos nuevos (opcional: tapas, etiquetas, trabajo)</div>
       {/* Materia prima */}
       <div>
         <SelectorBuscable opciones={lotesCompra} valor={mpLote} onCambiar={setMpLote}
@@ -213,9 +213,9 @@ function PaginaDevoluciones() {
       <h2>Devoluciones y Reproceso</h2>
 
       {/* ============ DEVOLUCIÓN ============ */}
-      <div style={{ border: '1px solid #ccc', padding: '0.6rem', margin: '0.5rem 0' }}>
+      <section className="tarjeta">
         <h3>Devolución de venta</h3>
-        <p style={{ fontSize: '0.85em', color: '#666', marginTop: 0 }}>
+        <p style={{ fontSize: '0.85em', color: 'var(--apagado)', marginTop: 0 }}>
           Sale un reembolso de una cuenta y el producto vuelve al stock; según el destino, además se desecha (merma) o se reprocesa.
         </p>
 
@@ -258,7 +258,7 @@ function PaginaDevoluciones() {
           <SelectorBuscable opciones={cuentas.filter((c) => c.habilitado)} valor={devCuenta} onCambiar={setDevCuenta}
             obtenerId={(c) => c.id_cuenta} obtenerTexto={(c) => c.nombre} placeholder="-- Cuenta del reembolso --" />
           <InputCalculo value={devMonto} onChange={setDevMonto} placeholder="Monto reembolso" width="9rem" decimales={2} />
-          {lineaVenta && <span style={{ fontSize: '0.8em', color: '#888' }}> (sugerido {fmtMoneda(lineaVenta.precio_real * (Number.isNaN(evaluar(devCantidad)) ? 0 : evaluar(devCantidad)))} Bs)</span>}
+          {lineaVenta && <span style={{ fontSize: '0.8em', color: 'var(--apagado)' }}> (sugerido {fmtMoneda(lineaVenta.precio_real * (Number.isNaN(evaluar(devCantidad)) ? 0 : evaluar(devCantidad)))} Bs)</span>}
         </div>
 
         <div style={{ margin: '0.4rem 0' }}>
@@ -277,7 +277,7 @@ function PaginaDevoluciones() {
 
         {/* Opciones de MERMA (absorción, mejora 1.4) */}
         {devDestino === 'MERMA' && (
-          <div style={{ background: '#f7f7f7', padding: '0.4rem', margin: '0.3rem 0' }}>
+          <div style={{ background: 'var(--superficie)', padding: '0.4rem', margin: '0.3rem 0' }}>
             <label>
               <input type="checkbox" checked={devAbsorber} onChange={(e) => setDevAbsorber(e.target.checked)} />
               {' '}Absorber el costo en las botellas futuras
@@ -288,7 +288,7 @@ function PaginaDevoluciones() {
                 <div>
                   <InputCalculo placeholder={`Botellas estimadas (sug. costo × ${tasa})`} value={devBotellas}
                     onChange={setDevBotellas} width="18rem" />
-                  <span style={{ color: '#888', fontSize: '0.85em' }}> vacío = costo × {tasa}</span>
+                  <span style={{ color: 'var(--apagado)', fontSize: '0.85em' }}> vacío = costo × {tasa}</span>
                 </div>
               </div>
             )}
@@ -297,7 +297,7 @@ function PaginaDevoluciones() {
 
         {/* Opciones de REPROCESO */}
         {devDestino === 'REPROCESO' && (
-          <div style={{ background: '#f7f7ff', padding: '0.4rem', margin: '0.3rem 0' }}>
+          <div style={{ background: 'var(--info-bg)', padding: '0.4rem', margin: '0.3rem 0' }}>
             <div>
               Botellas que produce el reproceso:{' '}
               <InputCalculo value={devRepProducida} onChange={setDevRepProducida} placeholder="≤ cantidad devuelta" width="9rem" />
@@ -306,14 +306,14 @@ function PaginaDevoluciones() {
           </div>
         )}
 
-        <button onClick={registrarDevolucion}>REGISTRAR DEVOLUCIÓN</button>
+        <button className="boton-principal" onClick={registrarDevolucion}>REGISTRAR DEVOLUCIÓN</button>
         {msgDev && <p>{msgDev}</p>}
-      </div>
+      </section>
 
       {/* ============ REPROCESO DIRECTO ============ */}
-      <div style={{ border: '1px solid #ccc', padding: '0.6rem', margin: '0.5rem 0' }}>
+      <section className="tarjeta">
         <h3>Reproceso directo (sin devolución)</h3>
-        <p style={{ fontSize: '0.85em', color: '#666', marginTop: 0 }}>
+        <p style={{ fontSize: '0.85em', color: 'var(--apagado)', marginTop: 0 }}>
           Reprocesa parte de un lote (ej. se rompió la tapa de unas botellas en el depósito) en un lote nuevo del mismo producto.
         </p>
         <div style={{ margin: '0.4rem 0' }}>
@@ -327,13 +327,13 @@ function PaginaDevoluciones() {
           <InputCalculo value={dirProducida} onChange={setDirProducida} placeholder="Botellas producidas" width="11rem" />
         </div>
         <InsumosNuevos lotesCompra={lotesCompra} jornadas={jornadas} value={dirInsumos} onChange={setDirInsumos} />
-        <button onClick={registrarReprocesoDirecto}>REGISTRAR REPROCESO</button>
+        <button className="boton-principal" onClick={registrarReprocesoDirecto}>REGISTRAR REPROCESO</button>
         {msgDir && <p>{msgDir}</p>}
-      </div>
+      </section>
 
       {/* Stock terminado por lote, para referencia */}
       <h3>Stock de producto terminado por lote</h3>
-      <table border="1">
+      <table className="num-c3 num-c4">
         <thead><tr><th>Lote</th><th>Producto</th><th>Restante</th><th>Costo unit.</th></tr></thead>
         <tbody>
           {lotesTerm.map((l) => (

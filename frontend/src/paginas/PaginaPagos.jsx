@@ -77,42 +77,44 @@ function PaginaPagos() {
 
   return (
     <div>
-      <h2>Pago a trabajadores</h2>
+      <section className="tarjeta">
+        <h2>Pago a trabajadores</h2>
 
-      <div>
-        <SelectorBuscable
-          opciones={trabajadores}
-          valor={idTrabajador}
-          onCambiar={elegirTrabajador}
-          obtenerId={(t) => t.id_trabajador}
-          obtenerTexto={(t) => `${t.nombre}${t.habilitado ? '' : ' (deshabilitado)'} — debe ${fmtBs(t.monto_sugerido)}`}
-          placeholder="-- Trabajador --"
-        />
-      </div>
-
-      {/* Cuando hay un trabajador elegido, mostrar lo que se le debe */}
-      {sugerido !== null && (
         <div>
-          <p>
-            Jornadas pendientes: {jornadasPendientes} — 
-            <strong> Se le debe: {sugerido} Bs</strong>
-          </p>
-          <div>
-            <InputCalculo value={montoReal} onChange={setMontoReal} placeholder="Monto a pagar" decimales={2} />
-            <SelectorBuscable
-              opciones={cuentas.filter((c) => c.habilitado)}
-              valor={idCuenta}
-              onCambiar={setIdCuenta}
-              obtenerId={(c) => c.id_cuenta}
-              obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
-              placeholder="-- Cuenta de dónde sale --"
-            />
-            <button onClick={pagar}>PAGAR</button>
-          </div>
+          <SelectorBuscable
+            opciones={trabajadores}
+            valor={idTrabajador}
+            onCambiar={elegirTrabajador}
+            obtenerId={(t) => t.id_trabajador}
+            obtenerTexto={(t) => `${t.nombre}${t.habilitado ? '' : ' (deshabilitado)'} — debe ${fmtBs(t.monto_sugerido)}`}
+            placeholder="-- Trabajador --"
+          />
         </div>
-      )}
 
-      {mensaje && <p>{mensaje}</p>}
+        {/* Cuando hay un trabajador elegido, mostrar lo que se le debe */}
+        {sugerido !== null && (
+          <div>
+            <p>
+              Jornadas pendientes: {jornadasPendientes} — 
+              <strong> Se le debe: {sugerido} Bs</strong>
+            </p>
+            <div>
+              <InputCalculo value={montoReal} onChange={setMontoReal} placeholder="Monto a pagar" decimales={2} />
+              <SelectorBuscable
+                opciones={cuentas.filter((c) => c.habilitado)}
+                valor={idCuenta}
+                onCambiar={setIdCuenta}
+                obtenerId={(c) => c.id_cuenta}
+                obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
+                placeholder="-- Cuenta de dónde sale --"
+              />
+              <button className="boton-principal" onClick={pagar}>PAGAR</button>
+            </div>
+          </div>
+        )}
+
+        {mensaje && <p>{mensaje}</p>}
+      </section>
     </div>
   )
 }

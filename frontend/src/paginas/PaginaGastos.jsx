@@ -211,183 +211,189 @@ function PaginaGastos() {
 
   return (
     <div>
-      <h2>Registrar gasto</h2>
-      <div>
-        <input type="text" placeholder="Descripción (en qué se gastó)"
-          value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
-        <InputCalculo value={monto} onChange={setMonto} placeholder="Monto" decimales={2} />
-        <SelectorBuscable
-          opciones={cuentas.filter((c) => c.habilitado)}
-          valor={idCuenta}
-          onCambiar={setIdCuenta}
-          obtenerId={(c) => c.id_cuenta}
-          obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
-          placeholder="-- Cuenta de dónde sale --"
-        />
-        <SelectorBuscable
-          opciones={grupos.filter((g) => g.habilitado)}
-          valor={idGrupo}
-          onCambiar={setIdGrupo}
-          obtenerId={(g) => g.id_grupo}
-          obtenerTexto={(g) => g.nombre}
-          placeholder="-- Grupo (opcional) --"
-        />
-        <button onClick={registrar}>Registrar gasto</button>
-      </div>
-
-      {/* Gasto cubierto por aporte externo (item 10b): lo pagó otra persona,
-          así que se registra el gasto pero no reduce tus cuentas. */}
-      <div style={{ marginTop: '0.4rem' }}>
-        <label>
-          <input type="checkbox" checked={pagadoExterno}
-            onChange={(e) => { setPagadoExterno(e.target.checked); if (!e.target.checked) setQuienPago('') }} />
-          {' '}Lo pagó otra persona (aporte externo — no descuenta tus cuentas)
-        </label>
-        {pagadoExterno && (
-          <>
-            {' '}
-            <input type="text" placeholder="¿Quién pagó? (ej. cónyuge)"
-              value={quienPago} onChange={(e) => setQuienPago(e.target.value)} />
-            <span style={{ marginLeft: '0.4rem', color: '#557', fontSize: '0.85em' }}>
-              se registra el gasto y un aporte externo que lo cubre; la cuenta queda igual
-            </span>
-          </>
-        )}
-      </div>
-      {mensaje && <p>{mensaje}</p>}
-
-      {/* Registrar varios gastos a la vez, como tabla: cada linea es un
-          gasto independiente. La cuenta se asigna sola, por prioridad. */}
-      <h2>Registrar varios gastos a la vez (tabla)</h2>
-      <p style={{ fontSize: '0.85em', color: '#666', marginTop: 0 }}>
-        Agrega una línea por cada gasto. La cuenta de pago se asigna sola,
-        por prioridad: con <strong>Gasto familiar</strong> se gasta Casa
-        <strong> hasta agotarla</strong> y recién ahí se sigue con Fábrica; con
-        {' '}<strong>Gasto de fábrica</strong> es al revés. El gasto que cruza
-        ese límite se paga <strong>entre las dos</strong> (ej. «Casa 40,00 +
-        Fábrica 30,00») y queda registrado como un movimiento por cuenta.
-        Si una línea la pagó otra persona, marcá el casillero de abajo: se
-        registra el gasto con el aporte que lo cubre, no descuenta tus cuentas
-        y no entra en el reparto.
-      </p>
-      <div style={{ border: '1px solid #ccc', padding: '0.6rem', margin: '0.5rem 0' }}>
+      <section className="tarjeta">
+        <h2>Registrar gasto</h2>
         <div>
-          <label>
-            Tipo:{' '}
-            <select value={loteTipo} onChange={(e) => setLoteTipo(e.target.value)}>
-              <option value="FAMILIAR">Gasto familiar (Casa primero)</option>
-              <option value="FABRICA">Gasto de fábrica (Fábrica primero)</option>
-            </select>
-          </label>
-        </div>
-
-        {/* Agregar línea */}
-        <div style={{ marginTop: '0.5rem' }}>
-          <input type="text" placeholder="Descripción"
-            value={loteDescripcion} onChange={(e) => setLoteDescripcion(e.target.value)} />
-          <InputCalculo value={loteMonto} onChange={setLoteMonto} placeholder="Monto" decimales={2} />
+          <input type="text" placeholder="Descripción (en qué se gastó)"
+            value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
+          <InputCalculo value={monto} onChange={setMonto} placeholder="Monto" decimales={2} />
+          <SelectorBuscable
+            opciones={cuentas.filter((c) => c.habilitado)}
+            valor={idCuenta}
+            onCambiar={setIdCuenta}
+            obtenerId={(c) => c.id_cuenta}
+            obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
+            placeholder="-- Cuenta de dónde sale --"
+          />
           <SelectorBuscable
             opciones={grupos.filter((g) => g.habilitado)}
-            valor={loteIdGrupo}
-            onCambiar={setLoteIdGrupo}
+            valor={idGrupo}
+            onCambiar={setIdGrupo}
             obtenerId={(g) => g.id_grupo}
             obtenerTexto={(g) => g.nombre}
             placeholder="-- Grupo (opcional) --"
           />
-          <button onClick={agregarLineaLote}>Agregar línea</button>
         </div>
 
-        {/* Pago externo de la línea (bloque D): evita tener que ir a
-            Transferencias a cargar el ingreso y volver acá por el gasto. */}
-        <div style={{ marginTop: '0.3rem', fontSize: '0.9em' }}>
+        {/* Gasto cubierto por aporte externo (item 10b): lo pagó otra persona,
+            así que se registra el gasto pero no reduce tus cuentas. */}
+        <div style={{ marginTop: '0.4rem' }}>
           <label>
-            <input type="checkbox" checked={lotePagadoExterno}
-              onChange={(e) => {
-                setLotePagadoExterno(e.target.checked)
-                if (!e.target.checked) { setLoteQuienPago(''); setLoteMontoExterno('') }
-              }} />
-            {' '}Esta línea la pagó otra persona (toda o una parte)
+            <input type="checkbox" checked={pagadoExterno}
+              onChange={(e) => { setPagadoExterno(e.target.checked); if (!e.target.checked) setQuienPago('') }} />
+            {' '}Lo pagó otra persona (aporte externo — no descuenta tus cuentas)
           </label>
-          {lotePagadoExterno && (
+          {pagadoExterno && (
             <>
               {' '}
-              <input type="text" placeholder="¿Quién pagó? (ej. Juan)"
-                value={loteQuienPago} onChange={(e) => setLoteQuienPago(e.target.value)} />
-              {' '}
-              <InputCalculo value={loteMontoExterno} onChange={setLoteMontoExterno}
-                placeholder="¿Cuánto pagó? (vacío = todo)" width="13rem" decimales={2} />
-              <span style={{ marginLeft: '0.4rem', color: '#557', fontSize: '0.85em' }}>
-                {(() => {
-                  const total = evaluar(loteMonto)
-                  const ext = evaluar(loteMontoExterno)
-                  if (loteMontoExterno !== '' && !Number.isNaN(total) && !Number.isNaN(ext) && ext > 0 && ext < total) {
-                    return `se parte en dos líneas: ${fmtMoneda(ext)} externo (fuera del reparto) + ${fmtMoneda(total - ext)} de tus cuentas`
-                  }
-                  return 'se registra el gasto y el aporte que lo cubre; queda fuera del reparto'
-                })()}
+              <input type="text" placeholder="¿Quién pagó? (ej. cónyuge)"
+                value={quienPago} onChange={(e) => setQuienPago(e.target.value)} />
+              <span style={{ marginLeft: '0.4rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
+                se registra el gasto y un aporte externo que lo cubre; la cuenta queda igual
               </span>
             </>
           )}
         </div>
+        {/* El boton va al final (6.9), despues del casillero de aporte
+            externo: se ve la opcion antes de registrar. */}
+        <button className="boton-principal" onClick={registrar}>Registrar gasto</button>
+        {mensaje && <p>{mensaje}</p>}
+      </section>
 
-        {/* Tabla de líneas cargadas, con la cuenta asignada en vivo */}
-        {loteLineas.length > 0 && (
-          <table border="1" style={{ marginTop: '0.5rem', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr><th>Descripción</th><th>Monto</th><th>Grupo</th><th>Cuenta</th><th></th></tr>
-            </thead>
-            <tbody>
-              {loteLineas.map((l, i) => (
-                <tr key={i}>
-                  <td>
-                    {l.descripcion}
-                    {l.pagadoExterno && (
-                      <span style={{ color: '#0a6', fontSize: '0.8em' }}> · lo pagó {l.quienPago}</span>
-                    )}
-                  </td>
-                  <td style={{ textAlign: 'right' }}>{fmtMoneda(l.monto)}</td>
-                  <td>{l.nombreGrupo || '—'}</td>
-                  {/* Una linea que cruza el limite de la primera billetera se
-                      parte entre las dos (bloque C): se muestran los dos tramos
-                      con su monto. Una linea externa (bloque D) no sale de
-                      ninguna cuenta propia. Ambas se resaltan para que no
-                      pasen inadvertidas. */}
-                  <td style={
-                    esExterna(lotePreview?.asignaciones?.[i]) ? { background: '#eaf7ee' }
-                      : estaPartida(lotePreview?.asignaciones?.[i]) ? { background: '#fff4e0' }
-                        : {}
-                  }>
-                    {textoTramos(lotePreview?.asignaciones?.[i])}
-                  </td>
-                  <td><button onClick={() => quitarLineaLote(i)}>quitar</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+      {/* Registrar varios gastos a la vez, como tabla: cada linea es un
+          gasto independiente. La cuenta se asigna sola, por prioridad. */}
+      <section className="tarjeta">
+        <h2>Registrar varios gastos a la vez (tabla)</h2>
+        <p style={{ fontSize: '0.85em', color: 'var(--apagado)', marginTop: 0 }}>
+          Agrega una línea por cada gasto. La cuenta de pago se asigna sola,
+          por prioridad: con <strong>Gasto familiar</strong> se gasta Casa
+          <strong> hasta agotarla</strong> y recién ahí se sigue con Fábrica; con
+          {' '}<strong>Gasto de fábrica</strong> es al revés. El gasto que cruza
+          ese límite se paga <strong>entre las dos</strong> (ej. «Casa 40,00 +
+          Fábrica 30,00») y queda registrado como un movimiento por cuenta.
+          Si una línea la pagó otra persona, marcá el casillero de abajo: se
+          registra el gasto con el aporte que lo cubre, no descuenta tus cuentas
+          y no entra en el reparto.
+        </p>
+        <div>
+          <div>
+            <label>
+              Tipo:{' '}
+              <select value={loteTipo} onChange={(e) => setLoteTipo(e.target.value)}>
+                <option value="FAMILIAR">Gasto familiar (Casa primero)</option>
+                <option value="FABRICA">Gasto de fábrica (Fábrica primero)</option>
+              </select>
+            </label>
+          </div>
 
-        {/* Suma en vivo: total general y cuanto va a cada billetera */}
-        {loteLineas.length > 0 && (
-          <p style={{ marginTop: '0.5rem' }}>
-            <strong>Total: {fmtMoneda(loteTotalGeneral)}</strong>
-            {lotePreview && (
+          {/* Agregar línea */}
+          <div style={{ marginTop: '0.5rem' }}>
+            <input type="text" placeholder="Descripción"
+              value={loteDescripcion} onChange={(e) => setLoteDescripcion(e.target.value)} />
+            <InputCalculo value={loteMonto} onChange={setLoteMonto} placeholder="Monto" decimales={2} />
+            <SelectorBuscable
+              opciones={grupos.filter((g) => g.habilitado)}
+              valor={loteIdGrupo}
+              onCambiar={setLoteIdGrupo}
+              obtenerId={(g) => g.id_grupo}
+              obtenerTexto={(g) => g.nombre}
+              placeholder="-- Grupo (opcional) --"
+            />
+            <button onClick={agregarLineaLote}>Agregar línea</button>
+          </div>
+
+          {/* Pago externo de la línea (bloque D): evita tener que ir a
+              Transferencias a cargar el ingreso y volver acá por el gasto. */}
+          <div style={{ marginTop: '0.3rem', fontSize: '0.9em' }}>
+            <label>
+              <input type="checkbox" checked={lotePagadoExterno}
+                onChange={(e) => {
+                  setLotePagadoExterno(e.target.checked)
+                  if (!e.target.checked) { setLoteQuienPago(''); setLoteMontoExterno('') }
+                }} />
+              {' '}Esta línea la pagó otra persona (toda o una parte)
+            </label>
+            {lotePagadoExterno && (
               <>
-                {' '}— Fábrica: {fmtMoneda(lotePreview.total_fabrica)} (saldo {fmtMoneda(lotePreview.saldo_fabrica)})
-                {' '}— Casa: {fmtMoneda(lotePreview.total_casa)} (saldo {fmtMoneda(lotePreview.saldo_casa)})
-                {lotePreview.total_externo > 0 && (
-                  <> {' '}— Externo: {fmtMoneda(lotePreview.total_externo)} (no sale de tus cuentas)</>
-                )}
+                {' '}
+                <input type="text" placeholder="¿Quién pagó? (ej. Juan)"
+                  value={loteQuienPago} onChange={(e) => setLoteQuienPago(e.target.value)} />
+                {' '}
+                <InputCalculo value={loteMontoExterno} onChange={setLoteMontoExterno}
+                  placeholder="¿Cuánto pagó? (vacío = todo)" width="13rem" decimales={2} />
+                <span style={{ marginLeft: '0.4rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
+                  {(() => {
+                    const total = evaluar(loteMonto)
+                    const ext = evaluar(loteMontoExterno)
+                    if (loteMontoExterno !== '' && !Number.isNaN(total) && !Number.isNaN(ext) && ext > 0 && ext < total) {
+                      return `se parte en dos líneas: ${fmtMoneda(ext)} externo (fuera del reparto) + ${fmtMoneda(total - ext)} de tus cuentas`
+                    }
+                    return 'se registra el gasto y el aporte que lo cubre; queda fuera del reparto'
+                  })()}
+                </span>
               </>
             )}
-          </p>
-        )}
-        {lotePreviewError && <p style={{ color: '#a00' }}>{lotePreviewError}</p>}
+          </div>
 
-        <button onClick={registrarGastosLote} style={{ marginTop: '0.5rem' }}>
-          Registrar {loteLineas.length > 0 ? `los ${loteLineas.length} gastos` : 'gastos'}
-        </button>
-        {loteMensaje && <p>{loteMensaje}</p>}
-      </div>
+          {/* Tabla de líneas cargadas, con la cuenta asignada en vivo */}
+          {loteLineas.length > 0 && (
+            <table className="num-c2" style={{ marginTop: '0.5rem' }}>
+              <thead>
+                <tr><th>Descripción</th><th>Monto</th><th>Grupo</th><th>Cuenta</th><th></th></tr>
+              </thead>
+              <tbody>
+                {loteLineas.map((l, i) => (
+                  <tr key={i}>
+                    <td>
+                      {l.descripcion}
+                      {l.pagadoExterno && (
+                        <span style={{ color: 'var(--exito)', fontSize: '0.8em' }}> · lo pagó {l.quienPago}</span>
+                      )}
+                    </td>
+                    <td style={{ textAlign: 'right' }}>{fmtMoneda(l.monto)}</td>
+                    <td>{l.nombreGrupo || '—'}</td>
+                    {/* Una linea que cruza el limite de la primera billetera se
+                        parte entre las dos (bloque C): se muestran los dos tramos
+                        con su monto. Una linea externa (bloque D) no sale de
+                        ninguna cuenta propia. Ambas se resaltan para que no
+                        pasen inadvertidas. */}
+                    <td style={
+                      esExterna(lotePreview?.asignaciones?.[i]) ? { background: 'var(--exito-bg)' }
+                        : estaPartida(lotePreview?.asignaciones?.[i]) ? { background: 'var(--aviso-bg)' }
+                          : {}
+                    }>
+                      {textoTramos(lotePreview?.asignaciones?.[i])}
+                    </td>
+                    <td><button onClick={() => quitarLineaLote(i)}>quitar</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
+
+          {/* Suma en vivo: total general y cuanto va a cada billetera */}
+          {loteLineas.length > 0 && (
+            <p style={{ marginTop: '0.5rem' }}>
+              <strong>Total: {fmtMoneda(loteTotalGeneral)}</strong>
+              {lotePreview && (
+                <>
+                  {' '}— Fábrica: {fmtMoneda(lotePreview.total_fabrica)} (saldo {fmtMoneda(lotePreview.saldo_fabrica)})
+                  {' '}— Casa: {fmtMoneda(lotePreview.total_casa)} (saldo {fmtMoneda(lotePreview.saldo_casa)})
+                  {lotePreview.total_externo > 0 && (
+                    <> {' '}— Externo: {fmtMoneda(lotePreview.total_externo)} (no sale de tus cuentas)</>
+                  )}
+                </>
+              )}
+            </p>
+          )}
+          {lotePreviewError && <p style={{ color: 'var(--error)' }}>{lotePreviewError}</p>}
+
+          <button className="boton-principal" onClick={registrarGastosLote} style={{ marginTop: '0.5rem' }}>
+            Registrar {loteLineas.length > 0 ? `los ${loteLineas.length} gastos` : 'gastos'}
+          </button>
+          {loteMensaje && <p>{loteMensaje}</p>}
+        </div>
+      </section>
 
       {/* Historial de gastos registrados. Plegable como el resto de las tablas
           largas, con el rango de fechas arriba (lo que se le pide al backend) y
@@ -395,7 +401,7 @@ function PaginaGastos() {
           pedir). Una línea que se pagó entre las dos billeteras aparece como
           dos filas: son dos movimientos, y así se ve cuánto salió de cada una. */}
       <h2>Gastos ya registrados</h2>
-      <p style={{ fontSize: '0.85em', color: '#666', marginTop: 0 }}>
+      <p style={{ fontSize: '0.85em', color: 'var(--apagado)', marginTop: 0 }}>
         Para responder «¿ya cargué este gasto?» sin salir de la app. Se trae el
         rango de fechas que elijas (por defecto el último mes); no todo el
         historial, que son miles de filas. No incluye pagos de compras, pagos a
@@ -411,11 +417,11 @@ function PaginaGastos() {
           <input type="date" value={histHasta} onChange={(e) => setHistHasta(e.target.value)} />
         </label>
         <button style={{ marginLeft: '0.5rem' }} onClick={cargarHistorial}>Actualizar</button>
-        <span style={{ marginLeft: '0.5rem', color: '#557', fontSize: '0.85em' }}>
+        <span style={{ marginLeft: '0.5rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
           total del rango: <strong>{fmtMoneda(totalHistorial)} Bs</strong>
         </span>
       </div>
-      {histError && <p style={{ color: '#a00' }}>{histError}</p>}
+      {histError && <p style={{ color: 'var(--error)' }}>{histError}</p>}
       <TablaFiltrable
         titulo="Gastos del rango"
         filas={gastos}

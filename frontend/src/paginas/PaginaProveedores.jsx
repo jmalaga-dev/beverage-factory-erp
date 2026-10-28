@@ -123,30 +123,32 @@ function PaginaProveedores() {
 
   return (
     <div>
-      <h2>Nuevo proveedor</h2>
-      <div>
-        <input type="text" placeholder="Nombre"
-          value={nombre} onChange={(e) => setNombre(e.target.value)} />
-        <input type="text" placeholder="Celular"
-          value={celular} onChange={(e) => setCelular(e.target.value)} />
+      <section className="tarjeta">
+        <h2>Nuevo proveedor</h2>
         <div>
-          <input type="text" placeholder="Link de Google Maps"
-            value={linkMaps} onChange={(e) => setLinkMaps(e.target.value)} />
-          <button onClick={extraerCoordenadas}>Extraer coordenadas</button>
+          <input type="text" placeholder="Nombre"
+            value={nombre} onChange={(e) => setNombre(e.target.value)} />
+          <input type="text" placeholder="Celular"
+            value={celular} onChange={(e) => setCelular(e.target.value)} />
+          <div>
+            <input type="text" placeholder="Link de Google Maps"
+              value={linkMaps} onChange={(e) => setLinkMaps(e.target.value)} />
+            <button onClick={extraerCoordenadas}>Extraer coordenadas</button>
+          </div>
+          <div>
+            <input type="text" placeholder="Latitud"
+              value={latitud} onChange={(e) => setLatitud(e.target.value)} />
+            <input type="text" placeholder="Longitud"
+              value={longitud} onChange={(e) => setLongitud(e.target.value)} />
+          </div>
+          <button className="boton-principal" onClick={crearProveedor}>Agregar proveedor</button>
         </div>
-        <div>
-          <input type="text" placeholder="Latitud"
-            value={latitud} onChange={(e) => setLatitud(e.target.value)} />
-          <input type="text" placeholder="Longitud"
-            value={longitud} onChange={(e) => setLongitud(e.target.value)} />
-        </div>
-        <button onClick={crearProveedor}>Agregar proveedor</button>
-      </div>
 
-      {mensaje && <p>{mensaje}</p>}
+        {mensaje && <p>{mensaje}</p>}
+      </section>
 
       <h2>Proveedores</h2>
-      <table border="1">
+      <table>
         <thead>
           <tr>
             <th>Nombre</th><th>Celular</th><th>Materias que vende</th>
@@ -174,7 +176,7 @@ function PaginaProveedores() {
                   </>
                 )}
                 <td>
-                  {p.materias.length === 0 && <span style={{ color: '#a00' }}>— sin materias —</span>}
+                  {p.materias.length === 0 && <span style={{ color: 'var(--error)' }}>— sin materias —</span>}
                   {p.materias.map((m) => (
                     <div key={m.id_materia_prima} style={{ opacity: m.habilitado ? 1 : 0.45 }}>
                       {m.nombre_materia}{' '}
@@ -225,11 +227,11 @@ function PaginaProveedores() {
       </table>
 
       <h2>Comparación de precios por proveedor</h2>
-      <p style={{ fontSize: '0.9em', color: '#888' }}>
+      <p style={{ fontSize: '0.9em', color: 'var(--apagado)' }}>
         Precio unitario según el historial de compras. Ordenado por materia y del
         promedio más barato al más caro.
       </p>
-      <table border="1">
+      <table className="num-c3 num-c4 num-c5 num-c6 num-c7">
         <thead>
           <tr>
             <th>Materia prima</th><th>Proveedor</th><th># compras</th>

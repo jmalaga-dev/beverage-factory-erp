@@ -84,102 +84,104 @@ function PaginaSimulacion() {
   const ref = resultado ? resultado.referencia : null
 
   const columnas = [
-    ['barato', 'Más barato', '#e8f5e9'],
-    ['promedio', 'Promedio ponderado', '#e3f2fd'],
-    ['caro', 'Más caro', '#fdecea'],
+    ['barato', 'Más barato', 'var(--exito-bg)'],
+    ['promedio', 'Promedio ponderado', 'var(--info-bg)'],
+    ['caro', 'Más caro', 'var(--error-bg)'],
   ]
 
   return (
     <div>
       <h2>Simulación de producto nuevo</h2>
-      <p style={{ fontSize: '0.9em', color: '#666' }}>
+      <p style={{ fontSize: '0.9em', color: 'var(--apagado)' }}>
         Arma una receta hipotética y calcula su costo con los precios reales de
         tu historial, en tres escenarios. <strong>No registra nada</strong>: no
         toca stock ni dinero.
       </p>
 
       {/* --- Receta hipotética --- */}
-      <h3>1. Insumos de la receta</h3>
-      <div>
-        <select value={insTipo} onChange={(e) => { setInsTipo(e.target.value); setInsId('') }}>
-          <option value="MP">Materia prima</option>
-          <option value="INTERMEDIO">Producto intermedio</option>
-        </select>
-        <SelectorBuscable
-          opciones={opciones}
-          valor={insId}
-          onCambiar={setInsId}
-          obtenerId={obtenerId}
-          obtenerTexto={(o) => o.descripcion}
-          placeholder={insTipo === 'MP' ? '-- Materia prima --' : '-- Producto intermedio --'}
-        />
-        <InputCalculo value={insCantidad} onChange={setInsCantidad} placeholder="Cantidad" />
-        <button onClick={agregarInsumo}>Agregar insumo</button>
-      </div>
+      <section className="tarjeta">
+        <h3>1. Insumos de la receta</h3>
+        <div>
+          <select value={insTipo} onChange={(e) => { setInsTipo(e.target.value); setInsId('') }}>
+            <option value="MP">Materia prima</option>
+            <option value="INTERMEDIO">Producto intermedio</option>
+          </select>
+          <SelectorBuscable
+            opciones={opciones}
+            valor={insId}
+            onCambiar={setInsId}
+            obtenerId={obtenerId}
+            obtenerTexto={(o) => o.descripcion}
+            placeholder={insTipo === 'MP' ? '-- Materia prima --' : '-- Producto intermedio --'}
+          />
+          <InputCalculo value={insCantidad} onChange={setInsCantidad} placeholder="Cantidad" />
+          <button onClick={agregarInsumo}>Agregar insumo</button>
+        </div>
 
-      {insumos.length > 0 && (
-        <table border="1" style={{ marginTop: '0.5rem' }}>
-          <thead><tr><th>Tipo</th><th>Insumo</th><th>Cantidad</th><th></th></tr></thead>
-          <tbody>
-            {insumos.map((i, idx) => (
-              <tr key={idx}>
-                <td>{i.tipo === 'MP' ? 'Materia prima' : 'Intermedio'}</td>
-                <td>{i.nombre}</td>
-                <td style={{ textAlign: 'right' }}>{fmtNumero(i.cantidad)}</td>
-                <td><button onClick={() => quitarInsumo(idx)}>quitar</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
+        {insumos.length > 0 && (
+          <table className="num-c3" style={{ marginTop: '0.5rem' }}>
+            <thead><tr><th>Tipo</th><th>Insumo</th><th>Cantidad</th><th></th></tr></thead>
+            <tbody>
+              {insumos.map((i, idx) => (
+                <tr key={idx}>
+                  <td>{i.tipo === 'MP' ? 'Materia prima' : 'Intermedio'}</td>
+                  <td>{i.nombre}</td>
+                  <td style={{ textAlign: 'right' }}>{fmtNumero(i.cantidad)}</td>
+                  <td><button onClick={() => quitarInsumo(idx)}>quitar</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
 
-      {/* --- Rendimiento y presentación --- */}
-      <h3>2. Cuánto rinde y en qué se envasa</h3>
-      <div>
-        <label>Rinde:{' '}
-          <InputCalculo value={rendimiento} onChange={setRendimiento} placeholder="ej. 30" width="6rem" />
-        </label>{' '}
-        <label>Litros por botella:{' '}
-          <input type="number" step="0.01" style={{ width: '5rem' }}
-            value={litrosPorBotella} onChange={(e) => setLitrosPorBotella(e.target.value)} />
-        </label>{' '}
-        <label>Botellas por paquete:{' '}
-          <input type="number" style={{ width: '4rem' }}
-            value={botellasPorPaquete} onChange={(e) => setBotellasPorPaquete(e.target.value)} />
-        </label>
-      </div>
+        {/* --- Rendimiento y presentación --- */}
+        <h3>2. Cuánto rinde y en qué se envasa</h3>
+        <div>
+          <label>Rinde:{' '}
+            <InputCalculo value={rendimiento} onChange={setRendimiento} placeholder="ej. 30" width="6rem" />
+          </label>{' '}
+          <label>Litros por botella:{' '}
+            <input type="number" step="0.01" style={{ width: '5rem' }}
+              value={litrosPorBotella} onChange={(e) => setLitrosPorBotella(e.target.value)} />
+          </label>{' '}
+          <label>Botellas por paquete:{' '}
+            <input type="number" style={{ width: '4rem' }}
+              value={botellasPorPaquete} onChange={(e) => setBotellasPorPaquete(e.target.value)} />
+          </label>
+        </div>
 
-      {/* --- Ventana de tiempo --- */}
-      <h3>3. Qué historial mirar</h3>
-      <div>
-        <label>Últimos{' '}
-          <input type="number" style={{ width: '4rem' }}
-            value={meses} onChange={(e) => setMeses(e.target.value)} /> meses
-        </label>
-        <span style={{ marginLeft: '0.5rem', color: '#557', fontSize: '0.85em' }}>
-          (0 = todo el historial. Ojo: con muchos años, el escenario "más
-          barato" puede venir de un precio que ya no existe.)
-        </span>
-      </div>
+        {/* --- Ventana de tiempo --- */}
+        <h3>3. Qué historial mirar</h3>
+        <div>
+          <label>Últimos{' '}
+            <input type="number" style={{ width: '4rem' }}
+              value={meses} onChange={(e) => setMeses(e.target.value)} /> meses
+          </label>
+          <span style={{ marginLeft: '0.5rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
+            (0 = todo el historial. Ojo: con muchos años, el escenario "más
+            barato" puede venir de un precio que ya no existe.)
+          </span>
+        </div>
 
-      <p><button onClick={simular}>SIMULAR</button></p>
-      {mensaje && <p style={{ color: '#a00' }}>{mensaje}</p>}
+        <p><button className="boton-principal" onClick={simular}>SIMULAR</button></p>
+        {mensaje && <p style={{ color: 'var(--error)' }}>{mensaje}</p>}
+      </section>
 
       {resultado && (
         <>
           {resultado.incompleto && (
-            <p style={{ color: '#a06000' }}>
+            <p style={{ color: 'var(--aviso)' }}>
               ⚠ Hay insumos sin historial: el total no los incluye y se queda corto.
             </p>
           )}
 
           <h3>Precio de cada insumo en la ventana</h3>
-          <p style={{ fontSize: '0.85em', color: '#666' }}>
+          <p style={{ fontSize: '0.85em', color: 'var(--apagado)' }}>
             Ventana: {resultado.ventana.desde || 'todo el historial'} a {resultado.ventana.hasta}.
             El promedio es <strong>ponderado por cantidad</strong> (Bs totales ÷ cantidad total),
             no un promedio simple de precios.
           </p>
-          <table border="1">
+          <table className="num-c2 num-c3 num-c4 num-c5 num-c6">
             <thead>
               <tr>
                 <th>Insumo</th><th>Cant.</th><th>Veces</th>
@@ -195,21 +197,21 @@ function PaginaSimulacion() {
                   <td style={{ textAlign: 'right' }}>{i.barato == null ? '—' : fmtMoneda(i.barato)}</td>
                   <td style={{ textAlign: 'right' }}>{i.promedio == null ? '—' : fmtMoneda(i.promedio)}</td>
                   <td style={{ textAlign: 'right' }}>{i.caro == null ? '—' : fmtMoneda(i.caro)}</td>
-                  <td style={{ fontSize: '0.85em', color: '#a06000' }}>{i.aviso || ''}</td>
+                  <td style={{ fontSize: '0.85em', color: 'var(--aviso)' }}>{i.aviso || ''}</td>
                 </tr>
               ))}
             </tbody>
           </table>
 
           <h3>Costo en los 3 escenarios</h3>
-          <p style={{ fontSize: '0.85em', color: '#666' }}>
+          <p style={{ fontSize: '0.85em', color: 'var(--apagado)' }}>
             {fmtNumero(resultado.rendimiento)} de producto
             {resultado.botellas_resultantes != null &&
               ` = ${fmtNumero(resultado.botellas_resultantes)} botellas de ${resultado.litros_por_botella} L`}
             {resultado.botellas_resultantes != null &&
               ` (paquete de ${resultado.botellas_por_paquete})`}
           </p>
-          <table border="1" style={{ borderCollapse: 'collapse' }}>
+          <table className="num-c2 num-c3 num-c4 num-c5">
             <thead>
               <tr>
                 <th>Escenario</th><th>Costo total</th><th>Por unidad</th>
@@ -235,13 +237,13 @@ function PaginaSimulacion() {
 
           {/* --- Carga fija que estos escenarios NO incluyen --- */}
           <h3>Lo que estos números todavía no incluyen</h3>
-          <p style={{ fontSize: '0.85em', color: '#666' }}>
+          <p style={{ fontSize: '0.85em', color: 'var(--apagado)' }}>
             Arriba solo están los <strong>insumos</strong>. Estos tres promedios
             salen de tu historial real (Bs totales ÷ botellas producidas en la
             misma ventana) y son lo que carga una botella cualquiera de la
             fábrica. Son de referencia: no se pueden editar.
           </p>
-          <table border="1">
+          <table className="num-c2">
             <tbody>
               <tr><td>Mano de obra</td>
                 <td style={{ textAlign: 'right' }}>{fmtMoneda(ref.mano_obra)} Bs/botella</td></tr>
@@ -253,12 +255,12 @@ function PaginaSimulacion() {
                 <td style={{ textAlign: 'right' }}>{fmtMoneda(ref.total)} Bs/botella</td></tr>
             </tbody>
           </table>
-          <p style={{ fontSize: '0.8em', color: '#888' }}>
+          <p style={{ fontSize: '0.8em', color: 'var(--apagado)' }}>
             Calculado sobre {fmtNumero(ref.botellas_periodo)} botellas producidas en la ventana.
           </p>
 
           <h3>Costo con carga completa</h3>
-          <table border="1" style={{ borderCollapse: 'collapse' }}>
+          <table className="num-c2 num-c3">
             <thead>
               <tr><th>Escenario</th><th>Por botella</th><th>Por paquete</th></tr>
             </thead>

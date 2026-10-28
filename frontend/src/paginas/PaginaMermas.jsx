@@ -175,133 +175,139 @@ function PaginaMermas() {
 
   return (
     <div>
-      <h2>Mermas y ajustes de inventario</h2>
-      <div>
-        {/* Tipo */}
-        <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
-          <option value="MERMA">Merma (resta - se echó a perder)</option>
-          <option value="AJUSTE">Ajuste (corrección de conteo)</option>
-          <option value="DEVOLUCION">Devolución (suma - vuelve al stock)</option>
-        </select>
-
-        {/* Si es ajuste, elegir si suma o resta */}
-        {tipo === 'AJUSTE' && (
-          <select value={sentidoAjuste} onChange={(e) => setSentidoAjuste(e.target.value)}>
-            <option value="SALIDA">Faltó (restar)</option>
-            <option value="ENTRADA">Sobró (sumar)</option>
+      <section className="tarjeta">
+        <h2>Mermas y ajustes de inventario</h2>
+        <div>
+          {/* Tipo */}
+          <select value={tipo} onChange={(e) => setTipo(e.target.value)}>
+            <option value="MERMA">Merma (resta - se echó a perder)</option>
+            <option value="AJUSTE">Ajuste (corrección de conteo)</option>
+            <option value="DEVOLUCION">Devolución (suma - vuelve al stock)</option>
           </select>
+
+          {/* Si es ajuste, elegir si suma o resta */}
+          {tipo === 'AJUSTE' && (
+            <select value={sentidoAjuste} onChange={(e) => setSentidoAjuste(e.target.value)}>
+              <option value="SALIDA">Faltó (restar)</option>
+              <option value="ENTRADA">Sobró (sumar)</option>
+            </select>
+          )}
+
+          {/* Origen del lote */}
+          <select value={origen} onChange={(e) => { setOrigen(e.target.value); setIdLote('') }}>
+            <option value="COMPRA">Materia prima</option>
+            <option value="PRODUCCION_INTERMEDIO">Producto intermedio</option>
+            <option value="PRODUCCION">Producto terminado</option>
+          </select>
+
+          {/* Lote según el origen */}
+          <SelectorBuscable
+            opciones={lotesDelOrigen()}
+            valor={idLote}
+            onCambiar={setIdLote}
+            obtenerId={(l) => l.id}
+            obtenerTexto={(l) => l.texto}
+            placeholder="-- Lote --"
+          />
+
+          <InputCalculo value={cantidad} onChange={setCantidad} placeholder="Cantidad" />
+          <input type="text" placeholder="Motivo"
+            value={motivo} onChange={(e) => setMotivo(e.target.value)} />
+        </div>
+
+        {/* Aviso del sentido que se aplicará */}
+        <p>Este movimiento va a <strong>{calcularSentido() === 'SALIDA' ? 'RESTAR' : 'SUMAR'}</strong> stock.</p>
+
+        {/* Control de absorcion, solo para MERMA (mejora 1.4). El costo perdido
+            se reparte entre las botellas que se produzcan despues. */}
+        {esMerma && (
+          <div style={{ border: '1px solid var(--border)', padding: '0.5rem', margin: '0.5rem 0' }}>
+            <label>
+              <input type="checkbox" checked={absorberMerma}
+                onChange={(e) => setAbsorberMerma(e.target.checked)} />
+              {' '}Absorber este costo en las botellas futuras
+            </label>
+            {absorberMerma && (
+              <div style={{ marginTop: '0.4rem' }}>
+                <span>
+                  Costo a absorber:{' '}
+                  <strong>{costoAbsorber > 0 ? fmtBs(costoAbsorber) : '—'}</strong>
+                  {botellasSugeridas != null && (
+                    <span style={{ color: 'var(--apagado)' }}> (≈ {fmtNumero(costoAbsorber / botellasSugeridas, 4)} Bs/botella)</span>
+                  )}
+                </span>
+                <div style={{ marginTop: '0.3rem' }}>
+                  <InputCalculo
+                    placeholder={botellasSugeridas != null ? `Botellas estimadas (sug. ${botellasSugeridas})` : 'Botellas estimadas'}
+                    value={botellasAbsorcion} onChange={setBotellasAbsorcion} />
+                  <span style={{ color: 'var(--apagado)', fontSize: '0.85em' }}>
+                    {' '}vacío = costo × {tasa}
+                  </span>
+                </div>
+              </div>
+            )}
+          </div>
         )}
 
-        {/* Origen del lote */}
-        <select value={origen} onChange={(e) => { setOrigen(e.target.value); setIdLote('') }}>
-          <option value="COMPRA">Materia prima</option>
-          <option value="PRODUCCION_INTERMEDIO">Producto intermedio</option>
-          <option value="PRODUCCION">Producto terminado</option>
-        </select>
-
-        {/* Lote según el origen */}
-        <SelectorBuscable
-          opciones={lotesDelOrigen()}
-          valor={idLote}
-          onCambiar={setIdLote}
-          obtenerId={(l) => l.id}
-          obtenerTexto={(l) => l.texto}
-          placeholder="-- Lote --"
-        />
-
-        <InputCalculo value={cantidad} onChange={setCantidad} placeholder="Cantidad" />
-        <input type="text" placeholder="Motivo"
-          value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-        <button onClick={registrar}>Registrar</button>
-      </div>
-
-      {/* Aviso del sentido que se aplicará */}
-      <p>Este movimiento va a <strong>{calcularSentido() === 'SALIDA' ? 'RESTAR' : 'SUMAR'}</strong> stock.</p>
-
-      {/* Control de absorcion, solo para MERMA (mejora 1.4). El costo perdido
-          se reparte entre las botellas que se produzcan despues. */}
-      {esMerma && (
-        <div style={{ border: '1px solid #ccc', padding: '0.5rem', margin: '0.5rem 0' }}>
-          <label>
-            <input type="checkbox" checked={absorberMerma}
-              onChange={(e) => setAbsorberMerma(e.target.checked)} />
-            {' '}Absorber este costo en las botellas futuras
-          </label>
-          {absorberMerma && (
-            <div style={{ marginTop: '0.4rem' }}>
-              <span>
-                Costo a absorber:{' '}
-                <strong>{costoAbsorber > 0 ? fmtBs(costoAbsorber) : '—'}</strong>
-                {botellasSugeridas != null && (
-                  <span style={{ color: '#888' }}> (≈ {fmtNumero(costoAbsorber / botellasSugeridas, 4)} Bs/botella)</span>
-                )}
-              </span>
-              <div style={{ marginTop: '0.3rem' }}>
-                <InputCalculo
-                  placeholder={botellasSugeridas != null ? `Botellas estimadas (sug. ${botellasSugeridas})` : 'Botellas estimadas'}
-                  value={botellasAbsorcion} onChange={setBotellasAbsorcion} />
-                <span style={{ color: '#888', fontSize: '0.85em' }}>
-                  {' '}vacío = costo × {tasa}
-                </span>
-              </div>
-            </div>
-          )}
-        </div>
-      )}
-
-      {mensaje && <p>{mensaje}</p>}
+        {/* El boton va al final (6.9): antes se ve si suma o resta y, en una
+            merma, la opcion de absorber el costo. */}
+        <button className="boton-principal" onClick={registrar}>Registrar</button>
+        {mensaje && <p>{mensaje}</p>}
+      </section>
 
       {/* --- Limpieza de residuos bajo el umbral (mejora 3.5) --- */}
-      <h2>Limpiar residuos de stock</h2>
-      <p style={{ fontSize: '0.9em', color: '#666' }}>
-        Lotes que quedaron con un resto minúsculo (menos de {umbral}) y nunca
-        se cierran del todo. No afectan el balance —ya se excluyen de todos los
-        cálculos— pero se acumulan. Cerrarlos genera una <strong>merma</strong> por
-        ese resto exacto: no borra el lote, deja el evento registrado.
-      </p>
-      <button onClick={buscarResiduos}>Buscar residuos</button>
+      <section className="tarjeta">
+        <h2>Limpiar residuos de stock</h2>
+        <p style={{ fontSize: '0.9em', color: 'var(--apagado)' }}>
+          Lotes que quedaron con un resto minúsculo (menos de {umbral}) y nunca
+          se cierran del todo. No afectan el balance —ya se excluyen de todos los
+          cálculos— pero se acumulan. Cerrarlos genera una <strong>merma</strong> por
+          ese resto exacto: no borra el lote, deja el evento registrado.
+        </p>
+        <button onClick={buscarResiduos}>Buscar residuos</button>
 
-      {residuos !== null && residuos.length === 0 && (
-        <p style={{ color: '#575' }}>No hay residuos: todos los lotes están limpios.</p>
-      )}
+        {residuos !== null && residuos.length === 0 && (
+          <p style={{ color: 'var(--exito)' }}>No hay residuos: todos los lotes están limpios.</p>
+        )}
 
-      {residuos !== null && residuos.length > 0 && (
-        <div style={{ border: '1px solid #a06000', padding: '0.6rem', margin: '0.5rem 0' }}>
-          <p style={{ marginTop: 0 }}>
-            <strong>Se pondrán en cero estos {residuos.length} lotes.</strong> Revisá
-            antes de confirmar; destildá el que quieras dejar como está.
-          </p>
-          <table border="1">
-            <thead>
-              <tr><th></th><th>Origen</th><th>Lote</th><th>Producto</th><th>Resto a mermar</th></tr>
-            </thead>
-            <tbody>
-              {residuos.map((r) => {
-                const clave = `${r.origen}-${r.id_lote}`
-                return (
-                  <tr key={clave}>
-                    <td>
-                      <input type="checkbox" checked={elegidos[clave] !== false}
-                        onChange={(e) => setElegidos({ ...elegidos, [clave]: e.target.checked })} />
-                    </td>
-                    <td>{r.origen}</td>
-                    <td>{r.id_lote}</td>
-                    <td>{r.nombre}</td>
-                    <td style={{ textAlign: 'right' }}>{r.restante}</td>
-                  </tr>
-                )
-              })}
-            </tbody>
-          </table>
-          <p>
-            <button onClick={confirmarLimpieza}>
-              CONFIRMAR y mermar {residuos.filter((r) => elegidos[`${r.origen}-${r.id_lote}`] !== false).length} lotes
-            </button>
-            {' '}
-            <button onClick={() => { setResiduos(null); setElegidos({}) }}>Cancelar</button>
-          </p>
-        </div>
-      )}
+        {residuos !== null && residuos.length > 0 && (
+          <div style={{ border: '1px solid var(--aviso)', padding: '0.6rem', margin: '0.5rem 0' }}>
+            <p style={{ marginTop: 0 }}>
+              <strong>Se pondrán en cero estos {residuos.length} lotes.</strong> Revisá
+              antes de confirmar; destildá el que quieras dejar como está.
+            </p>
+            <table className="num-c5">
+              <thead>
+                <tr><th></th><th>Origen</th><th>Lote</th><th>Producto</th><th>Resto a mermar</th></tr>
+              </thead>
+              <tbody>
+                {residuos.map((r) => {
+                  const clave = `${r.origen}-${r.id_lote}`
+                  return (
+                    <tr key={clave}>
+                      <td>
+                        <input type="checkbox" checked={elegidos[clave] !== false}
+                          onChange={(e) => setElegidos({ ...elegidos, [clave]: e.target.checked })} />
+                      </td>
+                      <td>{r.origen}</td>
+                      <td>{r.id_lote}</td>
+                      <td>{r.nombre}</td>
+                      <td style={{ textAlign: 'right' }}>{r.restante}</td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+            <p>
+              <button className="boton-principal" onClick={confirmarLimpieza}>
+                CONFIRMAR y mermar {residuos.filter((r) => elegidos[`${r.origen}-${r.id_lote}`] !== false).length} lotes
+              </button>
+              {' '}
+              <button onClick={() => { setResiduos(null); setElegidos({}) }}>Cancelar</button>
+            </p>
+          </div>
+        )}
+      </section>
 
       {/* --- Stock actual, plegable: son tablas largas que casi siempre
               estorban mientras se carga una merma (mismo patrón que 6.4) --- */}

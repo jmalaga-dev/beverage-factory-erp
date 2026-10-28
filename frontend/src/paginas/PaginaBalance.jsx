@@ -87,9 +87,9 @@ function PaginaBalance() {
     // sin absorber): vienen en null. Restar contra null da el valor entero,
     // porque en JS null se convierte en 0 — y se mostraría un alza inventada
     // de algo que en realidad nunca se midió. No se compara.
-    if (a == null || b == null) return <span style={{ color: 'gray' }}>—</span>
+    if (a == null || b == null) return <span style={{ color: 'var(--apagado)' }}>—</span>
     const d = b - a
-    const color = d > 0 ? 'lightgreen' : d < 0 ? 'salmon' : 'gray'
+    const color = d > 0 ? 'lightgreen' : d < 0 ? 'salmon' : 'var(--apagado)'
     const signo = d > 0 ? '+' : ''
     return <span style={{ color }}>{signo}{fmtMoneda(d)}</span>
   }

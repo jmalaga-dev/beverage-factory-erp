@@ -4,16 +4,19 @@ Se reescribe entero en cada cierre de sesión. El detalle y el porqué de cada
 punto están en `MEJORAS_FUTURAS.md` (por número) y `DECISIONES_DISENO.md`.
 Uso de la app: `MANUAL.md`.
 
-## Cómo está (27-10-2026)
+## Cómo está (28-10-2026)
 
 - La app está en uso diario con el lanzador (`Fabrica V2.bat`, puerto 8010).
-  Un cambio de código no se ve ahí hasta cerrar y volver a abrir el lanzador.
-- Última sesión: fecha global persistente con aviso (10.36), materias primas
-  sin nombres repetidos (10.37), compras que no pisan lo escrito (10.38),
-  Repetir venta (10.39), gasto pagado en parte por otra persona (10.40),
-  Ventas rápida y con rango de fechas (10.41), manual de uso (10.42).
+  Un cambio de código no se ve ahí hasta cerrar y volver a abrir el lanzador
+  (se recompila solo).
+- Última sesión: rediseño visual (6.9). Logo en el encabezado, un color por
+  grupo del menú que tiñe cada pantalla, tablas con filas alternadas y
+  números a la derecha, formularios en tarjetas con el botón de guardar
+  destacado. Los colores viven en tokens de `frontend/src/index.css` (claro y
+  oscuro); los estilos, en `frontend/src/App.css`.
 - Respaldo: `backend/scripts/respaldar.bat`. Pruebas que escriben: siempre en
-  la copia `fabrica_V2_pruebas`, nunca en la real.
+  la copia `fabrica_V2_pruebas`, nunca en la real. Para mirar el diseño sin
+  tocar la real sirve la base `fabrica_V2_demo` (datos ficticios).
 
 ## Pendientes, en fichas
 
@@ -21,7 +24,6 @@ Cada ficha es una sesión propia. Prioridad: **A** alta, **M** media, **B** baja
 
 | # | Ficha | Prioridad | Modelo | Qué implica |
 |---|---|---|---|---|
-| 6.9 | Rediseño visual (logo, color por sección, tablas, tarjetas) | A | Opus | Toca casi todas las pantallas; por partes. |
 | 2C | Pagos a trabajadores por prioridad de cuentas | M | Opus | Cambio de modelo: `Pago_Trabajador` enlaza un solo movimiento. |
 | 5.2 | Detectar precios sospechosos en compras | M | Opus | Errores de carga heredados del Excel; afectan costos y simulación. |
 | 6.16 | Pago parcial externo en el gasto individual | B | Sonnet | Mismo campo que la tabla, dos registros. |

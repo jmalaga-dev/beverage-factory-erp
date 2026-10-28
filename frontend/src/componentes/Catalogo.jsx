@@ -124,6 +124,13 @@ function Catalogo({ titulo, endpoint, idKey, campos, camposTabla, abiertoInicial
     camposTabla.some((c) => String(item[c.key] ?? '').toLowerCase().includes(filtro.toLowerCase()))
   )
 
+  // Columna numerica a la derecha (6.9), con la misma regla que
+  // TablaFiltrable: todos sus valores son number.
+  const claseColumna = (c) => {
+    const valores = items.map((it) => it[c.key]).filter((v) => v !== null && v !== undefined && v !== '')
+    return valores.length > 0 && valores.every((v) => typeof v === 'number') ? 'num' : undefined
+  }
+
   return (
     <div style={{ marginBottom: '1rem' }}>
       <h3 style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setAbierto(!abierto)}>
@@ -132,7 +139,7 @@ function Catalogo({ titulo, endpoint, idKey, campos, camposTabla, abiertoInicial
       {abierto && (
         <>
           {permitirCrear && (
-            <div>
+            <div className="tarjeta tarjeta--compacta">
               {campos.map((campo) => (
                 campo.tipo === 'select' ? (
                   <select
@@ -153,7 +160,7 @@ function Catalogo({ titulo, endpoint, idKey, campos, camposTabla, abiertoInicial
                   />
                 )
               ))}
-              <button onClick={crear}>Agregar</button>
+              <button className="boton-principal" onClick={crear}>Agregar</button>
             </div>
           )}
           {mensaje && <p>{mensaje}</p>}
@@ -164,10 +171,10 @@ function Catalogo({ titulo, endpoint, idKey, campos, camposTabla, abiertoInicial
             onChange={(e) => setFiltro(e.target.value)}
             style={{ display: 'block', marginBottom: '0.5rem' }}
           />
-          <table border="1">
+          <table>
             <thead>
               <tr>
-                {camposTabla.map((c) => <th key={c.key}>{c.label}</th>)}
+                {camposTabla.map((c) => <th key={c.key} className={claseColumna(c)}>{c.label}</th>)}
                 {soportaDestacado && <th>Destacado</th>}
                 {marcador && <th title={marcador.ayuda}>{marcador.label}</th>}
                 <th>Estado</th>
@@ -185,7 +192,7 @@ function Catalogo({ titulo, endpoint, idKey, campos, camposTabla, abiertoInicial
                     {camposTabla.map((c) => {
                       const campoEditable = campos.find((ca) => ca.nombre === c.key)
                       return (
-                        <td key={c.key}>
+                        <td key={c.key} className={claseColumna(c)}>
                           {enEdicion && campoEditable ? (
                             campoEditable.tipo === 'select' ? (
                               <select

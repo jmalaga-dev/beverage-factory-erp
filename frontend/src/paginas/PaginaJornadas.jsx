@@ -143,57 +143,61 @@ function PaginaJornadas() {
 
   return (
     <div>
-      <h2>Registrar jornada</h2>
-      <div>
-        <SelectorBuscable
-          opciones={trabajadores.filter((t) => t.habilitado)}
-          valor={idTrabajador}
-          onCambiar={elegirTrabajador}
-          obtenerId={(t) => t.id_trabajador}
-          obtenerTexto={(t) => `${t.nombre} (${fmtMoneda(t.tarifa)} Bs/hora)`}
-          placeholder="-- Trabajador --"
-        />
-        <InputCalculo value={horas} onChange={setHoras} placeholder="Horas trabajadas" />
-        {horasSugeridas && (
-          <span style={{ marginLeft: '0.4rem', color: '#557', fontSize: '0.85em' }}>
-            sugerido: su última jornada ({horasSugeridas.fecha}) — editable
-          </span>
-        )}
-        <button onClick={registrar}>Registrar jornada</button>
-      </div>
-      {mensaje && <p>{mensaje}</p>}
+      <section className="tarjeta">
+        <h2>Registrar jornada</h2>
+        <div>
+          <SelectorBuscable
+            opciones={trabajadores.filter((t) => t.habilitado)}
+            valor={idTrabajador}
+            onCambiar={elegirTrabajador}
+            obtenerId={(t) => t.id_trabajador}
+            obtenerTexto={(t) => `${t.nombre} (${fmtMoneda(t.tarifa)} Bs/hora)`}
+            placeholder="-- Trabajador --"
+          />
+          <InputCalculo value={horas} onChange={setHoras} placeholder="Horas trabajadas" />
+          {horasSugeridas && (
+            <span style={{ marginLeft: '0.4rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
+              sugerido: su última jornada ({horasSugeridas.fecha}) — editable
+            </span>
+          )}
+          <button className="boton-principal" onClick={registrar}>Registrar jornada</button>
+        </div>
+        {mensaje && <p>{mensaje}</p>}
+      </section>
 
       {/* Pase de lista del dia (mejora 10.9): una fila por trabajador
           habilitado, para no tener que repetir el formulario de arriba una
           vez por persona. Una fila en 0 o vacia se omite: esa persona no
           vino ese dia. */}
-      <h2>Registrar jornadas del día (tabla)</h2>
-      <p style={{ fontSize: '0.85em', color: '#666', marginTop: 0 }}>
-        Pon las horas de hoy para cada trabajador habilitado. Deja en blanco
-        (o 0) a quien no vino ese día — no se le registra jornada.
-      </p>
-      <div style={{ border: '1px solid #ccc', padding: '0.6rem', margin: '0.5rem 0' }}>
-        <table border="1" style={{ borderCollapse: 'collapse' }}>
-          <thead>
-            <tr><th>Trabajador</th><th>Bs/hora</th><th>Horas de hoy</th></tr>
-          </thead>
-          <tbody>
-            {trabajadores.filter((t) => t.habilitado).map((t) => (
-              <tr key={t.id_trabajador}>
-                <td>{t.nombre}</td>
-                <td style={{ textAlign: 'right' }}>{fmtNumero(t.tarifa)}</td>
-                <td>
-                  <InputCalculo placeholder="0" width="70px"
-                    value={horasLote[t.id_trabajador] ?? ''}
-                    onChange={(v) => cambiarHorasLote(t.id_trabajador, v)} />
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <button onClick={registrarLote} style={{ marginTop: '0.5rem' }}>Registrar jornadas</button>
-        {loteMensaje && <p>{loteMensaje}</p>}
-      </div>
+      <section className="tarjeta">
+        <h2>Registrar jornadas del día (tabla)</h2>
+        <p style={{ fontSize: '0.85em', color: 'var(--apagado)', marginTop: 0 }}>
+          Pon las horas de hoy para cada trabajador habilitado. Deja en blanco
+          (o 0) a quien no vino ese día — no se le registra jornada.
+        </p>
+        <div>
+          <table className="num-c2">
+            <thead>
+              <tr><th>Trabajador</th><th>Bs/hora</th><th>Horas de hoy</th></tr>
+            </thead>
+            <tbody>
+              {trabajadores.filter((t) => t.habilitado).map((t) => (
+                <tr key={t.id_trabajador}>
+                  <td>{t.nombre}</td>
+                  <td style={{ textAlign: 'right' }}>{fmtNumero(t.tarifa)}</td>
+                  <td>
+                    <InputCalculo placeholder="0" width="70px"
+                      value={horasLote[t.id_trabajador] ?? ''}
+                      onChange={(v) => cambiarHorasLote(t.id_trabajador, v)} />
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+          <button className="boton-principal" onClick={registrarLote} style={{ marginTop: '0.5rem' }}>Registrar jornadas</button>
+          {loteMensaje && <p>{loteMensaje}</p>}
+        </div>
+      </section>
 
       <h2>Jornadas registradas</h2>
       <div style={{ marginBottom: '0.5rem' }}>
@@ -215,7 +219,7 @@ function PaginaJornadas() {
           {' '}Todas
         </label>
       </div>
-      <table border="1">
+      <table className="num-c3 num-c4">
         <thead>
           <tr><th>Trabajador</th><th>Fecha</th><th>Horas</th><th>Horas restantes</th><th>Pagada</th><th>Acciones</th></tr>
         </thead>

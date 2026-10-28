@@ -102,47 +102,51 @@ function PaginaTransferencias() {
     <div>
       <h2>Transferencias e ingresos externos</h2>
 
-      <h3>Transferir entre cuentas propias</h3>
-      <div>
-        <input type="text" placeholder="Descripción"
-          value={descripcionTransferencia} onChange={(e) => setDescripcionTransferencia(e.target.value)} />
-        <InputCalculo value={montoTransferencia} onChange={setMontoTransferencia} placeholder="Monto" decimales={2} />
-        <SelectorBuscable
-          opciones={cuentas.filter((c) => c.habilitado)}
-          valor={idOrigen}
-          onCambiar={setIdOrigen}
-          obtenerId={(c) => c.id_cuenta}
-          obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
-          placeholder="-- Cuenta de dónde sale --"
-        />
-        <SelectorBuscable
-          opciones={cuentas.filter((c) => c.habilitado)}
-          valor={idDestino}
-          onCambiar={setIdDestino}
-          obtenerId={(c) => c.id_cuenta}
-          obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
-          placeholder="-- Cuenta a dónde entra --"
-        />
-        <button onClick={registrarTransferencia}>Transferir</button>
-      </div>
-      {mensajeTransferencia && <p>{mensajeTransferencia}</p>}
+      <section className="tarjeta">
+        <h3>Transferir entre cuentas propias</h3>
+        <div>
+          <input type="text" placeholder="Descripción"
+            value={descripcionTransferencia} onChange={(e) => setDescripcionTransferencia(e.target.value)} />
+          <InputCalculo value={montoTransferencia} onChange={setMontoTransferencia} placeholder="Monto" decimales={2} />
+          <SelectorBuscable
+            opciones={cuentas.filter((c) => c.habilitado)}
+            valor={idOrigen}
+            onCambiar={setIdOrigen}
+            obtenerId={(c) => c.id_cuenta}
+            obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
+            placeholder="-- Cuenta de dónde sale --"
+          />
+          <SelectorBuscable
+            opciones={cuentas.filter((c) => c.habilitado)}
+            valor={idDestino}
+            onCambiar={setIdDestino}
+            obtenerId={(c) => c.id_cuenta}
+            obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
+            placeholder="-- Cuenta a dónde entra --"
+          />
+          <button className="boton-principal" onClick={registrarTransferencia}>Transferir</button>
+        </div>
+        {mensajeTransferencia && <p>{mensajeTransferencia}</p>}
+      </section>
 
-      <h3>Ingreso externo (aporte de fuera de la fábrica)</h3>
-      <div>
-        <input type="text" placeholder="Descripción (de dónde viene)"
-          value={descripcionIngreso} onChange={(e) => setDescripcionIngreso(e.target.value)} />
-        <InputCalculo value={montoIngreso} onChange={setMontoIngreso} placeholder="Monto" decimales={2} />
-        <SelectorBuscable
-          opciones={cuentas.filter((c) => c.habilitado)}
-          valor={idCuentaIngreso}
-          onCambiar={setIdCuentaIngreso}
-          obtenerId={(c) => c.id_cuenta}
-          obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
-          placeholder="-- Cuenta a dónde entra --"
-        />
-        <button onClick={registrarIngresoExterno}>Registrar ingreso</button>
-      </div>
-      {mensajeIngreso && <p>{mensajeIngreso}</p>}
+      <section className="tarjeta">
+        <h3>Ingreso externo (aporte de fuera de la fábrica)</h3>
+        <div>
+          <input type="text" placeholder="Descripción (de dónde viene)"
+            value={descripcionIngreso} onChange={(e) => setDescripcionIngreso(e.target.value)} />
+          <InputCalculo value={montoIngreso} onChange={setMontoIngreso} placeholder="Monto" decimales={2} />
+          <SelectorBuscable
+            opciones={cuentas.filter((c) => c.habilitado)}
+            valor={idCuentaIngreso}
+            onCambiar={setIdCuentaIngreso}
+            obtenerId={(c) => c.id_cuenta}
+            obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
+            placeholder="-- Cuenta a dónde entra --"
+          />
+          <button className="boton-principal" onClick={registrarIngresoExterno}>Registrar ingreso</button>
+        </div>
+        {mensajeIngreso && <p>{mensajeIngreso}</p>}
+      </section>
 
       {/* Historial de ingresos externos, con opcion de anular uno mal cargado
           (item 10a). Anular no borra: registra un movimiento inverso. */}
@@ -161,7 +165,7 @@ function PaginaTransferencias() {
         estiloFila={(f) => (f.anulado ? { opacity: 0.5 } : undefined)}
         acciones={(f) => (
           f.anulado
-            ? <span style={{ color: '#999', fontSize: '0.85em' }}>anulado</span>
+            ? <span style={{ color: 'var(--apagado)', fontSize: '0.85em' }}>anulado</span>
             : <button onClick={() => anularIngreso(f.id_movimiento)}>Anular</button>
         )}
       />

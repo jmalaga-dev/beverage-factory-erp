@@ -497,414 +497,420 @@ function PaginaCompras() {
 
   return (
     <div>
-      <h2>Registrar compra</h2>
+      <section className="tarjeta">
+        <h2>Registrar compra</h2>
 
-      <div>
-        <SelectorBuscable
-          opciones={materias.filter((m) => m.habilitado)}
-          valor={idMateria}
-          onCambiar={(v) => { editadoRef.current = false; setSugerencia(null); setIdMateria(v) }}
-          obtenerId={(m) => m.id_materia_prima}
-          obtenerTexto={(m) => m.descripcion}
-          placeholder="-- Materia prima --"
-        />
-
-        <SelectorBuscable
-          opciones={cuentas.filter((c) => c.habilitado)}
-          valor={idCuenta}
-          onCambiar={setIdCuenta}
-          obtenerId={(c) => c.id_cuenta}
-          obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
-          placeholder="-- Cuenta --"
-        />
-
-        {/* Proveedor (mejora 5.1): solo aparece desplegable si hay mas de uno.
-            Con uno, ya quedo autoseleccionado. Con ninguno, se avisa. */}
-        {idMateria !== '' && proveedores.length === 0 && (
-          <span style={{ color: '#a00' }}>
-            Sin proveedores para esta materia — regístrale uno en Proveedores.
-          </span>
-        )}
-        {proveedores.length === 1 && (
-          <span>Proveedor: {proveedores[0].nombre}</span>
-        )}
-        {proveedores.length > 1 && (
-          <SelectorBuscable
-            opciones={proveedores}
-            valor={idProveedor}
-            onCambiar={setIdProveedor}
-            obtenerId={(p) => p.id_proveedor}
-            obtenerTexto={(p) => p.nombre}
-            placeholder="-- Proveedor --"
-          />
-        )}
-
-        {/* Etiquetas visibles, no solo placeholder: el placeholder desaparece
-            en cuanto el campo tiene valor, así que al autocompletar (6.7) se
-            perdía la única pista de cuál era cuál. La unidad y el "Bs" salen
-            del catálogo, para no tener que adivinar en qué se mide. */}
-        <label style={{ marginLeft: '0.4rem' }}>
-          Cantidad{unidadMateria ? ` (${unidadMateria})` : ''}:{' '}
-          <InputCalculo value={cantidad} onChange={(v) => { editadoRef.current = true; setCantidad(v) }} placeholder="Cantidad" />
-        </label>
-        <label style={{ marginLeft: '0.4rem' }}>
-          Precio total (Bs):{' '}
-          <InputCalculo value={precioTotal} onChange={(v) => { editadoRef.current = true; setPrecioTotal(v) }} placeholder="Precio total" />
-        </label>
-        {precioUnitarioCalculado && (
-          <span style={{ marginLeft: '0.4rem', color: '#557', fontSize: '0.85em' }}>
-            = {fmtBs(precioUnitarioCalculado)} por {unidadMateria || 'unidad'}{' '}
-          </span>
-        )}
-        {origenSugerencia && !sugerencia && (
-          <span style={{ marginLeft: '0.4rem', color: '#557', fontSize: '0.85em' }}>
-            (sugerido según {origenSugerencia} — editable)
-          </span>
-        )}
-        {sugerencia && (
-          <span style={{ marginLeft: '0.4rem', color: '#557', fontSize: '0.85em' }}>
-            Según {sugerencia.origen}: {fmtNumero(sugerencia.cantidad)} por {fmtBs(sugerencia.precio)}{' '}
-            <button onClick={() => {
-              setCantidad(String(sugerencia.cantidad)); setPrecioTotal(String(sugerencia.precio))
-              setOrigenSugerencia(sugerencia.origen); setSugerencia(null); editadoRef.current = false
-            }}>usar</button>
-          </span>
-        )}
-
-        {/* Compra a credito / pedido pendiente (mejora 5.1 ampliacion) */}
-        <div style={{ marginTop: '0.5rem' }}>
-          <label>
-            <input type="checkbox" checked={aCredito}
-              onChange={(e) => { setACredito(e.target.checked); if (!e.target.checked) setMontoPagado('') }} />
-            {' '}A crédito (pago solo una parte ahora)
-          </label>
-          {aCredito && (
-            <span style={{ marginLeft: '0.5rem' }}>
-              <InputCalculo value={montoPagado} onChange={setMontoPagado} placeholder="Monto pagado ahora" />
-              {precioTotal !== '' && faltante > 0 && (
-                <span style={{ color: '#a06000' }}>
-                  {' '}Se creará deuda de {fmtBs(faltante)}
-                  {nombreProveedorSel ? ` a ${nombreProveedorSel}` : ''}
-                </span>
-              )}
-            </span>
-          )}
-        </div>
-        <div>
-          <label>
-            <input type="checkbox" checked={pendiente}
-              onChange={(e) => setPendiente(e.target.checked)} />
-            {' '}Pedido pendiente (aún no llega — no entra al stock hasta recibirlo)
-          </label>
-        </div>
-
-        <button onClick={registrarCompra}>Registrar compra</button>
-      </div>
-
-      {mensaje && <p>{mensaje}</p>}
-
-      {/* Registrar varias compras a la vez, como tabla: cada linea es una
-          compra independiente. La cuenta se asigna sola: Fabrica primero,
-          Casa despues. */}
-      <h2>Registrar varias compras a la vez (tabla)</h2>
-      <p style={{ fontSize: '0.85em', color: '#666', marginTop: 0 }}>
-        Agrega una línea por cada materia prima que compraste. La cuenta de
-        pago se asigna sola: primero se gasta <strong>Fábrica</strong> línea
-        por línea hasta que ya no alcanza, y de ahí en adelante se paga con
-        <strong> Casa</strong>. Cada línea puede ir <strong>a crédito</strong> o
-        como <strong>pedido pendiente</strong>, igual que en el formulario de
-        arriba. Ojo con el crédito: lo que gasta la billetera es lo que se paga
-        <strong> ahora</strong>, así que el reparto se calcula sobre eso; una
-        línea que se paga entera a crédito no toca ninguna cuenta.
-      </p>
-      <div style={{ border: '1px solid #ccc', padding: '0.6rem', margin: '0.5rem 0' }}>
-        {/* Agregar línea */}
         <div>
           <SelectorBuscable
             opciones={materias.filter((m) => m.habilitado)}
-            valor={loteMateria}
-            onCambiar={(v) => { loteEditadoRef.current = false; setLoteSugerencia(null); setLoteMateria(v) }}
+            valor={idMateria}
+            onCambiar={(v) => { editadoRef.current = false; setSugerencia(null); setIdMateria(v) }}
             obtenerId={(m) => m.id_materia_prima}
             obtenerTexto={(m) => m.descripcion}
             placeholder="-- Materia prima --"
           />
-          {/* Proveedor ANTES de cantidad/precio: la última compra a ese
-              proveedor sugiere ambos valores, así que se elige primero. */}
-          {loteMateria !== '' && loteProveedores.length === 0 && (
-            <span style={{ color: '#a00' }}>
-              {' '}Sin proveedores para esta materia — regístrale uno en Proveedores.
+
+          <SelectorBuscable
+            opciones={cuentas.filter((c) => c.habilitado)}
+            valor={idCuenta}
+            onCambiar={setIdCuenta}
+            obtenerId={(c) => c.id_cuenta}
+            obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
+            placeholder="-- Cuenta --"
+          />
+
+          {/* Proveedor (mejora 5.1): solo aparece desplegable si hay mas de uno.
+              Con uno, ya quedo autoseleccionado. Con ninguno, se avisa. */}
+          {idMateria !== '' && proveedores.length === 0 && (
+            <span style={{ color: 'var(--error)' }}>
+              Sin proveedores para esta materia — regístrale uno en Proveedores.
             </span>
           )}
-          {loteProveedores.length === 1 && (
-            <span> Proveedor: {loteProveedores[0].nombre}</span>
+          {proveedores.length === 1 && (
+            <span>Proveedor: {proveedores[0].nombre}</span>
           )}
-          {loteProveedores.length > 1 && (
+          {proveedores.length > 1 && (
             <SelectorBuscable
-              opciones={loteProveedores}
-              valor={loteIdProveedor}
-              onCambiar={setLoteIdProveedor}
+              opciones={proveedores}
+              valor={idProveedor}
+              onCambiar={setIdProveedor}
               obtenerId={(p) => p.id_proveedor}
               obtenerTexto={(p) => p.nombre}
               placeholder="-- Proveedor --"
             />
           )}
+
+          {/* Etiquetas visibles, no solo placeholder: el placeholder desaparece
+              en cuanto el campo tiene valor, así que al autocompletar (6.7) se
+              perdía la única pista de cuál era cuál. La unidad y el "Bs" salen
+              del catálogo, para no tener que adivinar en qué se mide. */}
           <label style={{ marginLeft: '0.4rem' }}>
-            Cantidad{unidadLoteMateria ? ` (${unidadLoteMateria})` : ''}:{' '}
-            <InputCalculo value={loteCantidad} onChange={(v) => { loteEditadoRef.current = true; setLoteCantidad(v) }} placeholder="Cantidad" />
+            Cantidad{unidadMateria ? ` (${unidadMateria})` : ''}:{' '}
+            <InputCalculo value={cantidad} onChange={(v) => { editadoRef.current = true; setCantidad(v) }} placeholder="Cantidad" />
           </label>
           <label style={{ marginLeft: '0.4rem' }}>
             Precio total (Bs):{' '}
-            <InputCalculo value={lotePrecioTotal} onChange={(v) => { loteEditadoRef.current = true; setLotePrecioTotal(v) }} placeholder="Precio total" />
+            <InputCalculo value={precioTotal} onChange={(v) => { editadoRef.current = true; setPrecioTotal(v) }} placeholder="Precio total" />
           </label>
-          {loteSugerencia && (
-            <span style={{ marginLeft: '0.4rem', color: '#557', fontSize: '0.85em' }}>
-              Última compra a este proveedor: {fmtNumero(loteSugerencia.cantidad)} por {fmtBs(loteSugerencia.precio)}{' '}
+          {precioUnitarioCalculado && (
+            <span style={{ marginLeft: '0.4rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
+              = {fmtBs(precioUnitarioCalculado)} por {unidadMateria || 'unidad'}{' '}
+            </span>
+          )}
+          {origenSugerencia && !sugerencia && (
+            <span style={{ marginLeft: '0.4rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
+              (sugerido según {origenSugerencia} — editable)
+            </span>
+          )}
+          {sugerencia && (
+            <span style={{ marginLeft: '0.4rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
+              Según {sugerencia.origen}: {fmtNumero(sugerencia.cantidad)} por {fmtBs(sugerencia.precio)}{' '}
               <button onClick={() => {
-                setLoteCantidad(String(loteSugerencia.cantidad)); setLotePrecioTotal(String(loteSugerencia.precio))
-                setLoteSugerencia(null); loteEditadoRef.current = false
+                setCantidad(String(sugerencia.cantidad)); setPrecioTotal(String(sugerencia.precio))
+                setOrigenSugerencia(sugerencia.origen); setSugerencia(null); editadoRef.current = false
               }}>usar</button>
             </span>
           )}
-          <button onClick={agregarLineaLote}>Agregar línea</button>
+
+          {/* Compra a credito / pedido pendiente (mejora 5.1 ampliacion) */}
+          <div style={{ marginTop: '0.5rem' }}>
+            <label>
+              <input type="checkbox" checked={aCredito}
+                onChange={(e) => { setACredito(e.target.checked); if (!e.target.checked) setMontoPagado('') }} />
+              {' '}A crédito (pago solo una parte ahora)
+            </label>
+            {aCredito && (
+              <span style={{ marginLeft: '0.5rem' }}>
+                <InputCalculo value={montoPagado} onChange={setMontoPagado} placeholder="Monto pagado ahora" />
+                {precioTotal !== '' && faltante > 0 && (
+                  <span style={{ color: 'var(--aviso)' }}>
+                    {' '}Se creará deuda de {fmtBs(faltante)}
+                    {nombreProveedorSel ? ` a ${nombreProveedorSel}` : ''}
+                  </span>
+                )}
+              </span>
+            )}
+          </div>
+          <div>
+            <label>
+              <input type="checkbox" checked={pendiente}
+                onChange={(e) => setPendiente(e.target.checked)} />
+              {' '}Pedido pendiente (aún no llega — no entra al stock hasta recibirlo)
+            </label>
+          </div>
+
+          <button className="boton-principal" onClick={registrarCompra}>Registrar compra</button>
         </div>
 
-        {/* Crédito y pedido pendiente de la línea en curso (los mismos dos
-            casilleros del formulario simple, aplicados por línea). */}
-        <div style={{ marginTop: '0.3rem', fontSize: '0.9em' }}>
-          <label>
-            <input type="checkbox" checked={loteACredito}
-              onChange={(e) => { setLoteACredito(e.target.checked); if (!e.target.checked) setLoteMontoPagado('') }} />
-            {' '}Esta línea a crédito (pago solo una parte ahora)
-          </label>
-          {loteACredito && (
-            <span style={{ marginLeft: '0.5rem' }}>
-              <InputCalculo value={loteMontoPagado} onChange={setLoteMontoPagado}
-                placeholder="Monto pagado ahora" />
-              {lotePrecioTotal !== '' && faltanteLinea > 0 && (
-                <span style={{ color: '#a06000' }}>
-                  {' '}Se creará deuda de {fmtBs(faltanteLinea)}
-                  {nombreProveedorLoteSel ? ` a ${nombreProveedorLoteSel}` : ''}
-                </span>
-              )}
-            </span>
-          )}
-        </div>
-        <div style={{ fontSize: '0.9em' }}>
-          <label>
-            <input type="checkbox" checked={lotePendiente}
-              onChange={(e) => setLotePendiente(e.target.checked)} />
-            {' '}Esta línea es un pedido pendiente (aún no llega — no entra al stock hasta recibirlo)
-          </label>
-        </div>
+        {mensaje && <p>{mensaje}</p>}
+      </section>
 
-        {/* Tabla de líneas cargadas, con la cuenta asignada en vivo */}
-        {loteLineas.length > 0 && (
-          <table border="1" style={{ marginTop: '0.5rem', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr>
-                <th>Materia prima</th><th>Cant.</th><th>Precio total</th>
-                <th>Paga ahora</th><th>A deuda</th><th>Proveedor</th>
-                <th>Cuenta</th><th>Estado</th><th></th>
-              </tr>
-            </thead>
-            <tbody>
-              {loteLineas.map((l, i) => (
-                <tr key={i}>
-                  <td>{l.nombreMateria}</td>
-                  <td style={{ textAlign: 'right' }}>{fmtNumero(l.cantidad)}</td>
-                  <td style={{ textAlign: 'right' }}>{fmtMoneda(l.precioTotal)}</td>
-                  <td style={{ textAlign: 'right' }}>{fmtMoneda(pagoAhoraLinea(l))}</td>
-                  <td style={{ textAlign: 'right', color: deudaLinea(l) > 0 ? '#a06000' : undefined }}>
-                    {deudaLinea(l) > 0 ? fmtMoneda(deudaLinea(l)) : '—'}
-                  </td>
-                  <td>{l.nombreProveedor}</td>
-                  {/* Si la compra cruza el limite de la billetera se paga entre
-                      las dos, y eso PARTE el lote en dos compras (una Compra
-                      enlaza un solo movimiento). Se avisa acá, antes de
-                      confirmar, porque cambia el historial de compras. Una
-                      línea pagada entera a crédito no sale de ninguna cuenta:
-                      se resalta en verde, igual que las externas en Gastos. */}
-                  <td style={
-                    esCreditoTotal(lotePreview?.asignaciones?.[i]) ? { background: '#eaf7ee' }
-                      : estaPartida(lotePreview?.asignaciones?.[i]) ? { background: '#fff4e0' }
-                        : {}
-                  }>
-                    {textoTramos(lotePreview?.asignaciones?.[i])}
-                    {estaPartida(lotePreview?.asignaciones?.[i]) && (
-                      <div style={{ fontSize: '0.75em', color: '#a06000' }}>
-                        se registra como 2 lotes
-                      </div>
-                    )}
-                  </td>
-                  <td style={{ fontSize: '0.8em', color: '#a06000' }}>
-                    {l.pendiente && <div>pedido pendiente</div>}
-                    {l.montoPagado !== null && <div>a crédito</div>}
-                    {!l.pendiente && l.montoPagado === null && <span style={{ color: '#666' }}>—</span>}
-                  </td>
-                  <td><button onClick={() => quitarLineaLote(i)}>quitar</button></td>
+      {/* Registrar varias compras a la vez, como tabla: cada linea es una
+          compra independiente. La cuenta se asigna sola: Fabrica primero,
+          Casa despues. */}
+      <section className="tarjeta">
+        <h2>Registrar varias compras a la vez (tabla)</h2>
+        <p style={{ fontSize: '0.85em', color: 'var(--apagado)', marginTop: 0 }}>
+          Agrega una línea por cada materia prima que compraste. La cuenta de
+          pago se asigna sola: primero se gasta <strong>Fábrica</strong> línea
+          por línea hasta que ya no alcanza, y de ahí en adelante se paga con
+          <strong> Casa</strong>. Cada línea puede ir <strong>a crédito</strong> o
+          como <strong>pedido pendiente</strong>, igual que en el formulario de
+          arriba. Ojo con el crédito: lo que gasta la billetera es lo que se paga
+          <strong> ahora</strong>, así que el reparto se calcula sobre eso; una
+          línea que se paga entera a crédito no toca ninguna cuenta.
+        </p>
+        <div>
+          {/* Agregar línea */}
+          <div>
+            <SelectorBuscable
+              opciones={materias.filter((m) => m.habilitado)}
+              valor={loteMateria}
+              onCambiar={(v) => { loteEditadoRef.current = false; setLoteSugerencia(null); setLoteMateria(v) }}
+              obtenerId={(m) => m.id_materia_prima}
+              obtenerTexto={(m) => m.descripcion}
+              placeholder="-- Materia prima --"
+            />
+            {/* Proveedor ANTES de cantidad/precio: la última compra a ese
+                proveedor sugiere ambos valores, así que se elige primero. */}
+            {loteMateria !== '' && loteProveedores.length === 0 && (
+              <span style={{ color: 'var(--error)' }}>
+                {' '}Sin proveedores para esta materia — regístrale uno en Proveedores.
+              </span>
+            )}
+            {loteProveedores.length === 1 && (
+              <span> Proveedor: {loteProveedores[0].nombre}</span>
+            )}
+            {loteProveedores.length > 1 && (
+              <SelectorBuscable
+                opciones={loteProveedores}
+                valor={loteIdProveedor}
+                onCambiar={setLoteIdProveedor}
+                obtenerId={(p) => p.id_proveedor}
+                obtenerTexto={(p) => p.nombre}
+                placeholder="-- Proveedor --"
+              />
+            )}
+            <label style={{ marginLeft: '0.4rem' }}>
+              Cantidad{unidadLoteMateria ? ` (${unidadLoteMateria})` : ''}:{' '}
+              <InputCalculo value={loteCantidad} onChange={(v) => { loteEditadoRef.current = true; setLoteCantidad(v) }} placeholder="Cantidad" />
+            </label>
+            <label style={{ marginLeft: '0.4rem' }}>
+              Precio total (Bs):{' '}
+              <InputCalculo value={lotePrecioTotal} onChange={(v) => { loteEditadoRef.current = true; setLotePrecioTotal(v) }} placeholder="Precio total" />
+            </label>
+            {loteSugerencia && (
+              <span style={{ marginLeft: '0.4rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
+                Última compra a este proveedor: {fmtNumero(loteSugerencia.cantidad)} por {fmtBs(loteSugerencia.precio)}{' '}
+                <button onClick={() => {
+                  setLoteCantidad(String(loteSugerencia.cantidad)); setLotePrecioTotal(String(loteSugerencia.precio))
+                  setLoteSugerencia(null); loteEditadoRef.current = false
+                }}>usar</button>
+              </span>
+            )}
+            <button onClick={agregarLineaLote}>Agregar línea</button>
+          </div>
+
+          {/* Crédito y pedido pendiente de la línea en curso (los mismos dos
+              casilleros del formulario simple, aplicados por línea). */}
+          <div style={{ marginTop: '0.3rem', fontSize: '0.9em' }}>
+            <label>
+              <input type="checkbox" checked={loteACredito}
+                onChange={(e) => { setLoteACredito(e.target.checked); if (!e.target.checked) setLoteMontoPagado('') }} />
+              {' '}Esta línea a crédito (pago solo una parte ahora)
+            </label>
+            {loteACredito && (
+              <span style={{ marginLeft: '0.5rem' }}>
+                <InputCalculo value={loteMontoPagado} onChange={setLoteMontoPagado}
+                  placeholder="Monto pagado ahora" />
+                {lotePrecioTotal !== '' && faltanteLinea > 0 && (
+                  <span style={{ color: 'var(--aviso)' }}>
+                    {' '}Se creará deuda de {fmtBs(faltanteLinea)}
+                    {nombreProveedorLoteSel ? ` a ${nombreProveedorLoteSel}` : ''}
+                  </span>
+                )}
+              </span>
+            )}
+          </div>
+          <div style={{ fontSize: '0.9em' }}>
+            <label>
+              <input type="checkbox" checked={lotePendiente}
+                onChange={(e) => setLotePendiente(e.target.checked)} />
+              {' '}Esta línea es un pedido pendiente (aún no llega — no entra al stock hasta recibirlo)
+            </label>
+          </div>
+
+          {/* Tabla de líneas cargadas, con la cuenta asignada en vivo */}
+          {loteLineas.length > 0 && (
+            <table className="num-c2 num-c3 num-c4 num-c5" style={{ marginTop: '0.5rem' }}>
+              <thead>
+                <tr>
+                  <th>Materia prima</th><th>Cant.</th><th>Precio total</th>
+                  <th>Paga ahora</th><th>A deuda</th><th>Proveedor</th>
+                  <th>Cuenta</th><th>Estado</th><th></th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
+              </thead>
+              <tbody>
+                {loteLineas.map((l, i) => (
+                  <tr key={i}>
+                    <td>{l.nombreMateria}</td>
+                    <td style={{ textAlign: 'right' }}>{fmtNumero(l.cantidad)}</td>
+                    <td style={{ textAlign: 'right' }}>{fmtMoneda(l.precioTotal)}</td>
+                    <td style={{ textAlign: 'right' }}>{fmtMoneda(pagoAhoraLinea(l))}</td>
+                    <td style={{ textAlign: 'right', color: deudaLinea(l) > 0 ? 'var(--aviso)' : undefined }}>
+                      {deudaLinea(l) > 0 ? fmtMoneda(deudaLinea(l)) : '—'}
+                    </td>
+                    <td>{l.nombreProveedor}</td>
+                    {/* Si la compra cruza el limite de la billetera se paga entre
+                        las dos, y eso PARTE el lote en dos compras (una Compra
+                        enlaza un solo movimiento). Se avisa acá, antes de
+                        confirmar, porque cambia el historial de compras. Una
+                        línea pagada entera a crédito no sale de ninguna cuenta:
+                        se resalta en verde, igual que las externas en Gastos. */}
+                    <td style={
+                      esCreditoTotal(lotePreview?.asignaciones?.[i]) ? { background: 'var(--exito-bg)' }
+                        : estaPartida(lotePreview?.asignaciones?.[i]) ? { background: 'var(--aviso-bg)' }
+                          : {}
+                    }>
+                      {textoTramos(lotePreview?.asignaciones?.[i])}
+                      {estaPartida(lotePreview?.asignaciones?.[i]) && (
+                        <div style={{ fontSize: '0.75em', color: 'var(--aviso)' }}>
+                          se registra como 2 lotes
+                        </div>
+                      )}
+                    </td>
+                    <td style={{ fontSize: '0.8em', color: 'var(--aviso)' }}>
+                      {l.pendiente && <div>pedido pendiente</div>}
+                      {l.montoPagado !== null && <div>a crédito</div>}
+                      {!l.pendiente && l.montoPagado === null && <span style={{ color: 'var(--apagado)' }}>—</span>}
+                    </td>
+                    <td><button onClick={() => quitarLineaLote(i)}>quitar</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          )}
 
-        {/* Suma en vivo: total general y cuanto va a cada billetera */}
-        {loteLineas.length > 0 && (
-          <p style={{ marginTop: '0.5rem' }}>
-            <strong>Total comprado: {fmtMoneda(loteTotalGeneral)}</strong>
-            {loteTotalDeuda > 0 && (
-              <>
-                {' '}— sale hoy de las billeteras: <strong>{fmtMoneda(loteTotalPagado)}</strong>
-                {' '}— queda como deuda: <strong style={{ color: '#a06000' }}>{fmtMoneda(loteTotalDeuda)}</strong>
-              </>
-            )}
-            {lotePreview && (
-              <>
-                {' '}— Fábrica: {fmtMoneda(lotePreview.total_fabrica)} (saldo {fmtMoneda(lotePreview.saldo_fabrica)})
-                {' '}— Casa: {fmtMoneda(lotePreview.total_casa)} (saldo {fmtMoneda(lotePreview.saldo_casa)})
-              </>
-            )}
-          </p>
-        )}
-        {lotePreviewError && <p style={{ color: '#a00' }}>{lotePreviewError}</p>}
+          {/* Suma en vivo: total general y cuanto va a cada billetera */}
+          {loteLineas.length > 0 && (
+            <p style={{ marginTop: '0.5rem' }}>
+              <strong>Total comprado: {fmtMoneda(loteTotalGeneral)}</strong>
+              {loteTotalDeuda > 0 && (
+                <>
+                  {' '}— sale hoy de las billeteras: <strong>{fmtMoneda(loteTotalPagado)}</strong>
+                  {' '}— queda como deuda: <strong style={{ color: 'var(--aviso)' }}>{fmtMoneda(loteTotalDeuda)}</strong>
+                </>
+              )}
+              {lotePreview && (
+                <>
+                  {' '}— Fábrica: {fmtMoneda(lotePreview.total_fabrica)} (saldo {fmtMoneda(lotePreview.saldo_fabrica)})
+                  {' '}— Casa: {fmtMoneda(lotePreview.total_casa)} (saldo {fmtMoneda(lotePreview.saldo_casa)})
+                </>
+              )}
+            </p>
+          )}
+          {lotePreviewError && <p style={{ color: 'var(--error)' }}>{lotePreviewError}</p>}
 
-        <button onClick={registrarComprasLote} style={{ marginTop: '0.5rem' }}>
-          Registrar {loteLineas.length > 0 ? `las ${loteLineas.length} compras` : 'compras'}
-        </button>
-        {loteMensaje && <p>{loteMensaje}</p>}
-      </div>
+          <button className="boton-principal" onClick={registrarComprasLote} style={{ marginTop: '0.5rem' }}>
+            Registrar {loteLineas.length > 0 ? `las ${loteLineas.length} compras` : 'compras'}
+          </button>
+          {loteMensaje && <p>{loteMensaje}</p>}
+        </div>
+      </section>
 
       {/* Compra dividida por proporción (mejora 3.8): un pliego que se
           reparte entre varias materias primas según su factor. */}
-      <h2>Compra dividida (pliego)</h2>
-      <p style={{ fontSize: '0.85em', color: '#666', marginTop: 0 }}>
-        Ej: un pliego de 100 Bs con etiquetas de varios tamaños. El costo se
-        reparte <strong>solo por el factor</strong> de cada línea (ej. el área
-        que ocupa esa etiqueta en el pliego; para otros repartos, cualquier
-        número proporcional). La <strong>cantidad no afecta el reparto</strong>:
-        solo sirve para registrar el lote y calcular el precio unitario.
-      </p>
-      <div style={{ border: '1px solid #ccc', padding: '0.6rem', margin: '0.5rem 0' }}>
+      <section className="tarjeta">
+        <h2>Compra dividida (pliego)</h2>
+        <p style={{ fontSize: '0.85em', color: 'var(--apagado)', marginTop: 0 }}>
+          Ej: un pliego de 100 Bs con etiquetas de varios tamaños. El costo se
+          reparte <strong>solo por el factor</strong> de cada línea (ej. el área
+          que ocupa esa etiqueta en el pliego; para otros repartos, cualquier
+          número proporcional). La <strong>cantidad no afecta el reparto</strong>:
+          solo sirve para registrar el lote y calcular el precio unitario.
+        </p>
         <div>
-          <SelectorBuscable
-            opciones={cuentas.filter((c) => c.habilitado)}
-            valor={divIdCuenta}
-            onCambiar={setDivIdCuenta}
-            obtenerId={(c) => c.id_cuenta}
-            obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
-            placeholder="-- Cuenta --"
-          />
-          <InputCalculo value={divPrecioTotal} onChange={setDivPrecioTotal} placeholder="Precio total del pliego" width="12rem" />
-        </div>
-
-        {/* Agregar línea */}
-        <div style={{ marginTop: '0.5rem' }}>
-          <SelectorBuscable
-            opciones={materias.filter((m) => m.habilitado)}
-            valor={divMateria}
-            onCambiar={setDivMateria}
-            obtenerId={(m) => m.id_materia_prima}
-            obtenerTexto={(m) => m.descripcion}
-            placeholder="-- Materia prima --"
-          />
-          <label style={{ marginLeft: '0.4rem' }}>
-            Cantidad{unidadDivMateria ? ` (${unidadDivMateria})` : ''}:{' '}
-            <InputCalculo value={divCantidad} onChange={setDivCantidad} placeholder="Cantidad" width="6rem" />
-          </label>
-          <label style={{ marginLeft: '0.4rem' }}>
-            Factor (ej. área):{' '}
-            <InputCalculo value={divFactor} onChange={setDivFactor} placeholder="Factor" width="6rem" />
-          </label>
-          <button onClick={agregarLineaDividida}>Agregar línea</button>
-        </div>
-
-        {/* Reparto en vivo */}
-        {divPreview.length > 0 && (
-          <table border="1" style={{ marginTop: '0.5rem', borderCollapse: 'collapse' }}>
-            <thead>
-              <tr><th>Materia prima</th><th>Cant.</th><th>Factor</th><th>%</th><th>Precio asignado</th><th>Precio unit.</th><th></th></tr>
-            </thead>
-            <tbody>
-              {divPreview.map((l, i) => (
-                <tr key={i}>
-                  <td>{nombreMateriaDiv(l.id_materia_prima)}</td>
-                  <td style={{ textAlign: 'right' }}>{fmtNumero(l.cantidad)}</td>
-                  <td style={{ textAlign: 'right' }}>{fmtNumero(l.factor)}</td>
-                  <td style={{ textAlign: 'right' }}>{fmtNumero(l.proporcion * 100, 1)}%</td>
-                  <td style={{ textAlign: 'right' }}>{fmtMoneda(l.precioAsignado)}</td>
-                  <td style={{ textAlign: 'right' }}>{fmtMoneda(l.precioUnitario)}</td>
-                  <td><button onClick={() => quitarLineaDividida(i)}>quitar</button></td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        )}
-
-        {/* Proveedor: debe vender TODAS las materias de las líneas cargadas.
-            Caja con fondo de color (mejora 10.8, ronda 2): el rótulo de texto
-            plano se perdía entre la tabla y los checkboxes; con un fondo
-            propio, igual que el aviso de "Reparto del ingreso" en Ventas, no
-            se puede pasar por alto. */}
-        {divLineas.length > 0 && divProveedores.length === 0 && (
-          <p style={{ color: '#a00', marginTop: '0.5rem', padding: '0.4rem', background: '#fdeaea' }}>
-            Ningún proveedor vende todas estas materias primas a la vez — regístralo en Proveedores.
-          </p>
-        )}
-        {divProveedores.length === 1 && (
-          <div style={{ margin: '0.5rem 0', padding: '0.4rem', background: '#eef7ee' }}>
-            <strong>Proveedor del pliego:</strong> {divProveedores[0].nombre}
-          </div>
-        )}
-        {divProveedores.length > 1 && (
-          <div style={{ margin: '0.5rem 0', padding: '0.4rem', background: '#eef7ee' }}>
-            <strong>Proveedor del pliego</strong> (vende todas las materias primas de la lista):{' '}
+          <div>
             <SelectorBuscable
-              opciones={divProveedores}
-              valor={divIdProveedor}
-              onCambiar={setDivIdProveedor}
-              obtenerId={(p) => p.id_proveedor}
-              obtenerTexto={(p) => p.nombre}
-              placeholder="-- Elige el proveedor --"
+              opciones={cuentas.filter((c) => c.habilitado)}
+              valor={divIdCuenta}
+              onCambiar={setDivIdCuenta}
+              obtenerId={(c) => c.id_cuenta}
+              obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
+              placeholder="-- Cuenta --"
             />
+            <InputCalculo value={divPrecioTotal} onChange={setDivPrecioTotal} placeholder="Precio total del pliego" width="12rem" />
           </div>
-        )}
 
-        {/* Crédito / pedido pendiente (reutiliza 5.1) */}
-        <div style={{ marginTop: '0.5rem' }}>
-          <label>
-            <input type="checkbox" checked={divACredito}
-              onChange={(e) => { setDivACredito(e.target.checked); if (!e.target.checked) setDivMontoPagado('') }} />
-            {' '}A crédito (pago solo una parte ahora)
-          </label>
-          {divACredito && (
-            <span style={{ marginLeft: '0.5rem' }}>
-              <InputCalculo value={divMontoPagado} onChange={setDivMontoPagado} placeholder="Monto pagado ahora" />
-              {divPrecioTotal !== '' && divFaltante > 0 && (
-                <span style={{ color: '#a06000' }}>
-                  {' '}Se creará deuda de {fmtBs(divFaltante)}
-                  {divNombreProveedorSel ? ` a ${divNombreProveedorSel}` : ''}
-                </span>
-              )}
-            </span>
+          {/* Agregar línea */}
+          <div style={{ marginTop: '0.5rem' }}>
+            <SelectorBuscable
+              opciones={materias.filter((m) => m.habilitado)}
+              valor={divMateria}
+              onCambiar={setDivMateria}
+              obtenerId={(m) => m.id_materia_prima}
+              obtenerTexto={(m) => m.descripcion}
+              placeholder="-- Materia prima --"
+            />
+            <label style={{ marginLeft: '0.4rem' }}>
+              Cantidad{unidadDivMateria ? ` (${unidadDivMateria})` : ''}:{' '}
+              <InputCalculo value={divCantidad} onChange={setDivCantidad} placeholder="Cantidad" width="6rem" />
+            </label>
+            <label style={{ marginLeft: '0.4rem' }}>
+              Factor (ej. área):{' '}
+              <InputCalculo value={divFactor} onChange={setDivFactor} placeholder="Factor" width="6rem" />
+            </label>
+            <button onClick={agregarLineaDividida}>Agregar línea</button>
+          </div>
+
+          {/* Reparto en vivo */}
+          {divPreview.length > 0 && (
+            <table className="num-c2 num-c3 num-c4 num-c5 num-c6" style={{ marginTop: '0.5rem' }}>
+              <thead>
+                <tr><th>Materia prima</th><th>Cant.</th><th>Factor</th><th>%</th><th>Precio asignado</th><th>Precio unit.</th><th></th></tr>
+              </thead>
+              <tbody>
+                {divPreview.map((l, i) => (
+                  <tr key={i}>
+                    <td>{nombreMateriaDiv(l.id_materia_prima)}</td>
+                    <td style={{ textAlign: 'right' }}>{fmtNumero(l.cantidad)}</td>
+                    <td style={{ textAlign: 'right' }}>{fmtNumero(l.factor)}</td>
+                    <td style={{ textAlign: 'right' }}>{fmtNumero(l.proporcion * 100, 1)}%</td>
+                    <td style={{ textAlign: 'right' }}>{fmtMoneda(l.precioAsignado)}</td>
+                    <td style={{ textAlign: 'right' }}>{fmtMoneda(l.precioUnitario)}</td>
+                    <td><button onClick={() => quitarLineaDividida(i)}>quitar</button></td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           )}
-        </div>
-        <div>
-          <label>
-            <input type="checkbox" checked={divPendiente}
-              onChange={(e) => setDivPendiente(e.target.checked)} />
-            {' '}Pedido pendiente (aún no llega — no entra al stock hasta recibirlo)
-          </label>
-        </div>
 
-        <button onClick={registrarCompraDividida} style={{ marginTop: '0.5rem' }}>Registrar compra dividida</button>
-        {divMensaje && <p>{divMensaje}</p>}
-      </div>
+          {/* Proveedor: debe vender TODAS las materias de las líneas cargadas.
+              Caja con fondo de color (mejora 10.8, ronda 2): el rótulo de texto
+              plano se perdía entre la tabla y los checkboxes; con un fondo
+              propio, igual que el aviso de "Reparto del ingreso" en Ventas, no
+              se puede pasar por alto. */}
+          {divLineas.length > 0 && divProveedores.length === 0 && (
+            <p style={{ color: 'var(--error)', marginTop: '0.5rem', padding: '0.4rem', background: 'var(--error-bg)' }}>
+              Ningún proveedor vende todas estas materias primas a la vez — regístralo en Proveedores.
+            </p>
+          )}
+          {divProveedores.length === 1 && (
+            <div style={{ margin: '0.5rem 0', padding: '0.4rem', background: 'var(--exito-bg)' }}>
+              <strong>Proveedor del pliego:</strong> {divProveedores[0].nombre}
+            </div>
+          )}
+          {divProveedores.length > 1 && (
+            <div style={{ margin: '0.5rem 0', padding: '0.4rem', background: 'var(--exito-bg)' }}>
+              <strong>Proveedor del pliego</strong> (vende todas las materias primas de la lista):{' '}
+              <SelectorBuscable
+                opciones={divProveedores}
+                valor={divIdProveedor}
+                onCambiar={setDivIdProveedor}
+                obtenerId={(p) => p.id_proveedor}
+                obtenerTexto={(p) => p.nombre}
+                placeholder="-- Elige el proveedor --"
+              />
+            </div>
+          )}
+
+          {/* Crédito / pedido pendiente (reutiliza 5.1) */}
+          <div style={{ marginTop: '0.5rem' }}>
+            <label>
+              <input type="checkbox" checked={divACredito}
+                onChange={(e) => { setDivACredito(e.target.checked); if (!e.target.checked) setDivMontoPagado('') }} />
+              {' '}A crédito (pago solo una parte ahora)
+            </label>
+            {divACredito && (
+              <span style={{ marginLeft: '0.5rem' }}>
+                <InputCalculo value={divMontoPagado} onChange={setDivMontoPagado} placeholder="Monto pagado ahora" />
+                {divPrecioTotal !== '' && divFaltante > 0 && (
+                  <span style={{ color: 'var(--aviso)' }}>
+                    {' '}Se creará deuda de {fmtBs(divFaltante)}
+                    {divNombreProveedorSel ? ` a ${divNombreProveedorSel}` : ''}
+                  </span>
+                )}
+              </span>
+            )}
+          </div>
+          <div>
+            <label>
+              <input type="checkbox" checked={divPendiente}
+                onChange={(e) => setDivPendiente(e.target.checked)} />
+              {' '}Pedido pendiente (aún no llega — no entra al stock hasta recibirlo)
+            </label>
+          </div>
+
+          <button className="boton-principal" onClick={registrarCompraDividida} style={{ marginTop: '0.5rem' }}>Registrar compra dividida</button>
+          {divMensaje && <p>{divMensaje}</p>}
+        </div>
+      </section>
 
       {/* Pedidos pendientes de recibir (mejora 5.1 ampliacion) */}
       {pedidos.length > 0 && (
         <>
           <h2>Pedidos pendientes de recibir</h2>
-          <table border="1">
+          <table className="num-c3 num-c4">
             <thead>
               <tr><th>Pedido</th><th>Materia prima</th><th>Cantidad</th><th>Precio</th><th>Proveedor</th><th>Acción</th></tr>
             </thead>
@@ -940,7 +946,7 @@ function PaginaCompras() {
 
       {/* Tabla 2: stock por lote */}
       <h2>Stock por lote</h2>
-      <table border="1">
+      <table className="num-c3 num-c4">
         <thead>
           <tr><th>Lote</th><th>Materia prima</th><th>Restante</th><th>Precio lote</th></tr>
         </thead>

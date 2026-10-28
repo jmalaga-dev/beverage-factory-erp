@@ -52,7 +52,7 @@ function CantidadPaquetes({
       <input type="text" placeholder={etiquetaBotellas}
         value={botellas} onChange={(e) => onCambiarBotellas(e.target.value)}
         style={{ width: '7rem' }} />
-      <span style={{ marginLeft: '0.4rem', color: '#557' }}>
+      <span style={{ marginLeft: '0.4rem', color: 'var(--apagado)' }}>
         = <strong>{fmtNumero(total)}</strong> botellas
         <span style={{ fontSize: '0.85em' }}> (paquete de {botellasPorPaquete})</span>
       </span>

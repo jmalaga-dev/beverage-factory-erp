@@ -12,7 +12,7 @@ import { fmtNumero } from '../formato'
 function ResumenProduccion({ encabezado, mp, intermedio, trabajo }) {
   if (mp.length === 0 && intermedio.length === 0 && trabajo.length === 0) return null
   return (
-    <div style={{ background: '#eef6ff', padding: '0.6rem', margin: '0.5rem 0', border: '1px solid #bcd' }}>
+    <div style={{ background: 'var(--info-bg)', padding: '0.6rem', margin: '0.5rem 0', border: '1px solid var(--border)' }}>
       <strong>Resumen antes de producir</strong>
       {encabezado && <div>Se está produciendo {encabezado}</div>}
       {mp.length > 0 && (

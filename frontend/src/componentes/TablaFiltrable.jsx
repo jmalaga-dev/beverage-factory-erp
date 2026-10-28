@@ -22,6 +22,18 @@ import { useState } from 'react'
 // pagina puede ademas pedirle al backend un rango mas chico.
 // orden: opcional, 'asc' (default, alfabetico) o 'desc'. Un historial se lee
 // de lo mas nuevo a lo mas viejo.
+//
+// Alineacion (6.9): una columna cuyos valores son todos numeros (el backend
+// manda importes y cantidades como number) va a la derecha, para que las
+// cifras queden encolumnadas. Se mira el valor crudo, no el formateado:
+// fmtMoneda devuelve texto. Un celular llega como texto y queda a la
+// izquierda, que es lo correcto. `num: true/false` en la columna lo fuerza.
+function esColumnaNumerica(filas, c) {
+  if (c.num !== undefined) return c.num
+  const valores = filas.map((f) => f[c.key]).filter((v) => v !== null && v !== undefined && v !== '')
+  return valores.length > 0 && valores.every((v) => typeof v === 'number')
+}
+
 function TablaFiltrable({
   titulo, filas, columnas, claveOrden, abiertoInicial = false, estiloFila,
   totales, acciones, claveFecha, orden = 'asc',
@@ -52,6 +64,9 @@ function TablaFiltrable({
       return orden === 'desc' ? -cmp : cmp
     })
 
+  const numericas = new Set(columnas.filter((c) => esColumnaNumerica(filas, c)).map((c) => c.key))
+  const clase = (c) => (numericas.has(c.key) ? 'num' : undefined)
+
   const sumas = totales && filtradas.length > 0
     ? Object.fromEntries(totales.map((key) => [key, filtradas.reduce((s, f) => s + (Number(f[key]) || 0), 0)]))
     : null
@@ -79,7 +94,7 @@ function TablaFiltrable({
                   quitar fechas
                 </button>
               )}
-              <span style={{ marginLeft: '0.5rem', color: '#557', fontSize: '0.85em' }}>
+              <span style={{ marginLeft: '0.5rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
                 {filtradas.length} de {filas.length}
               </span>
             </div>
@@ -91,10 +106,10 @@ function TablaFiltrable({
             onChange={(e) => setFiltro(e.target.value)}
             style={{ display: 'block', marginBottom: '0.5rem' }}
           />
-          <table border="1">
+          <table>
             <thead>
               <tr>
-                {columnas.map((c) => <th key={c.key}>{c.label}</th>)}
+                {columnas.map((c) => <th key={c.key} className={clase(c)}>{c.label}</th>)}
                 {acciones && <th>Acciones</th>}
               </tr>
             </thead>
@@ -105,15 +120,15 @@ function TablaFiltrable({
               {filtradas.map((f, i) => (
                 <tr key={i} style={estiloFila ? estiloFila(f) : undefined}>
                   {columnas.map((c) => (
-                    <td key={c.key}>{c.formato ? c.formato(f[c.key], f) : f[c.key]}</td>
+                    <td key={c.key} className={clase(c)}>{c.formato ? c.formato(f[c.key], f) : f[c.key]}</td>
                   ))}
                   {acciones && <td>{acciones(f)}</td>}
                 </tr>
               ))}
               {sumas && (
-                <tr style={{ fontWeight: 'bold' }}>
+                <tr className="fila-total">
                   {columnas.map((c, i) => (
-                    <td key={c.key}>
+                    <td key={c.key} className={clase(c)}>
                       {c.key in sumas
                         ? (c.formato ? c.formato(sumas[c.key]) : sumas[c.key])
                         : (i === 0 ? 'Total' : '')}

@@ -51,8 +51,8 @@ function SelectorFifo({ origen, opciones, obtenerId, obtenerTexto, placeholder, 
   }
 
   return (
-    <div style={{ background: '#eef', padding: '0.4rem', margin: '0.3rem 0' }}>
-      <span style={{ fontSize: '0.85em', color: '#557' }}>Resolver por FIFO: </span>
+    <div style={{ background: 'var(--info-bg)', padding: '0.4rem', margin: '0.3rem 0' }}>
+      <span style={{ fontSize: '0.85em', color: 'var(--apagado)' }}>Resolver por FIFO: </span>
       <SelectorBuscable
         opciones={opciones} valor={idProducto} onCambiar={elegir}
         obtenerId={obtenerId} obtenerTexto={obtenerTexto} placeholder={placeholder}
@@ -69,7 +69,7 @@ function SelectorFifo({ origen, opciones, obtenerId, obtenerTexto, placeholder, 
         <InputCalculo value={cantidad} onChange={setCantidad} placeholder="Cantidad total" />
       )}
       <button onClick={resolver}>Resolver FIFO</button>
-      {mensaje && <span style={{ marginLeft: '0.5rem', color: '#a06000' }}>{mensaje}</span>}
+      {mensaje && <span style={{ marginLeft: '0.5rem', color: 'var(--aviso)' }}>{mensaje}</span>}
     </div>
   )
 }

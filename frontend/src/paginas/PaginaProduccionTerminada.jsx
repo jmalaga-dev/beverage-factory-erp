@@ -273,141 +273,143 @@ function PaginaProduccionTerminada() {
 
   return (
     <div>
-      <h2>Producir producto terminado</h2>
+      <section className="tarjeta">
+        <h2>Producir producto terminado</h2>
 
-      {/* Aplicar pre-receta de terminado (mejora 3.6) */}
-      {recetas.some((r) => r.tipo === 'TERMINADO' && r.habilitado) && (
-        <div style={{ background: '#efe', padding: '0.4rem', margin: '0.3rem 0' }}>
-          <span style={{ fontSize: '0.85em', color: '#575' }}>Aplicar receta: </span>
+        {/* Aplicar pre-receta de terminado (mejora 3.6) */}
+        {recetas.some((r) => r.tipo === 'TERMINADO' && r.habilitado) && (
+          <div style={{ background: 'var(--exito-bg)', padding: '0.4rem', margin: '0.3rem 0' }}>
+            <span style={{ fontSize: '0.85em', color: 'var(--exito)' }}>Aplicar receta: </span>
+            <SelectorBuscable
+              opciones={recetas.filter((r) => r.habilitado && r.tipo === 'TERMINADO')}
+              valor={recetaSel}
+              onCambiar={elegirReceta}
+              obtenerId={(r) => r.id_receta}
+              obtenerTexto={(r) =>
+                `${r.nombre || r.producto} (rinde ${fmtBotellasYPaquetes(r.rendimiento, r.botellas_por_paquete)})`
+              }
+              placeholder="-- Receta --"
+            />
+            <CantidadPaquetes
+              botellasPorPaquete={bppReceta}
+              paquetes={recetaPaquetes}
+              botellas={recetaBotellas}
+              onCambiarPaquetes={setRecetaPaquetes}
+              onCambiarBotellas={setRecetaBotellas}
+              etiquetaBotellas="Botellas sueltas a producir"
+            />
+            <button onClick={aplicarReceta}>Aplicar receta</button>
+          </div>
+        )}
+
+        <div>
           <SelectorBuscable
-            opciones={recetas.filter((r) => r.habilitado && r.tipo === 'TERMINADO')}
-            valor={recetaSel}
-            onCambiar={elegirReceta}
-            obtenerId={(r) => r.id_receta}
-            obtenerTexto={(r) =>
-              `${r.nombre || r.producto} (rinde ${fmtBotellasYPaquetes(r.rendimiento, r.botellas_por_paquete)})`
-            }
-            placeholder="-- Receta --"
+            opciones={productos.filter((p) => p.habilitado)}
+            valor={idProducto}
+            onCambiar={elegirProducto}
+            obtenerId={(p) => p.id_producto_terminado}
+            obtenerTexto={(p) => p.descripcion}
+            placeholder="-- Producto terminado a producir --"
           />
           <CantidadPaquetes
-            botellasPorPaquete={bppReceta}
-            paquetes={recetaPaquetes}
-            botellas={recetaBotellas}
-            onCambiarPaquetes={setRecetaPaquetes}
-            onCambiarBotellas={setRecetaBotellas}
-            etiquetaBotellas="Botellas sueltas a producir"
+            botellasPorPaquete={bppElegido}
+            paquetes={cantidadPaquetes}
+            botellas={cantidad}
+            onCambiarPaquetes={setCantidadPaquetes}
+            onCambiarBotellas={setCantidad}
+            etiquetaBotellas="Botellas sueltas"
           />
-          <button onClick={aplicarReceta}>Aplicar receta</button>
         </div>
-      )}
 
-      <div>
-        <SelectorBuscable
-          opciones={productos.filter((p) => p.habilitado)}
-          valor={idProducto}
-          onCambiar={elegirProducto}
-          obtenerId={(p) => p.id_producto_terminado}
+        {/* Producto intermedio (insumo principal) */}
+        <h3>Producto intermedio</h3>
+        <SelectorFifo
+          origen="INTERMEDIO"
+          opciones={productosIntermedios.filter((p) => p.habilitado)}
+          obtenerId={(p) => p.id_producto_intermedio}
           obtenerTexto={(p) => p.descripcion}
-          placeholder="-- Producto terminado a producir --"
+          placeholder="-- Producto intermedio --"
+          onResolver={agregarIntermedioFifo}
         />
-        <CantidadPaquetes
-          botellasPorPaquete={bppElegido}
-          paquetes={cantidadPaquetes}
-          botellas={cantidad}
-          onCambiarPaquetes={setCantidadPaquetes}
-          onCambiarBotellas={setCantidad}
-          etiquetaBotellas="Botellas sueltas"
+        <div>
+          <SelectorBuscable
+            opciones={intermedios}
+            valor={intLote}
+            onCambiar={setIntLote}
+            obtenerId={(p) => p.id_produccion_intermedio}
+            obtenerTexto={(p) => `${p.descripcion} - Lote ${p.id_produccion_intermedio} (quedan ${fmtNumero(p.cantidad_restante)}${p.unidad ? ' ' + p.unidad : ''}, costo ${fmtBs(p.costo_unitario)})`}
+            placeholder="-- Producción intermedia (manual) --"
+          />
+          <InputCalculo value={intCantidad} onChange={setIntCantidad} placeholder="Cantidad" />
+          <button onClick={agregarIntermedio}>Agregar intermedio</button>
+        </div>
+        <ul>
+          {insumosIntermedio.map((x, i) => (
+            <li key={i}>{nombreIntermedio(x.id_prod)} — cantidad: {x.cantidad}{' '}<button onClick={() => quitarIntermedio(i)}>quitar</button></li>
+          ))}
+        </ul>
+
+        {/* Materia prima directa */}
+        <h3>Materia prima directa</h3>
+        <SelectorFifo
+          origen="MP"
+          opciones={materias.filter((m) => m.habilitado)}
+          obtenerId={(m) => m.id_materia_prima}
+          obtenerTexto={(m) => m.descripcion}
+          placeholder="-- Materia prima --"
+          onResolver={agregarMPFifo}
         />
-      </div>
+        <div>
+          <SelectorBuscable
+            opciones={lotes}
+            valor={mpLote}
+            onCambiar={setMpLote}
+            obtenerId={(l) => l.id_compra}
+            obtenerTexto={(l) => `${l.nombre_materia} - Lote ${l.id_compra} (restante: ${fmtNumero(l.cantidad_restante)})`}
+            placeholder="-- Lote (manual) --"
+          />
+          <InputCalculo value={mpCantidad} onChange={setMpCantidad} placeholder="Cantidad" />
+          <button onClick={agregarMP}>Agregar MP</button>
+        </div>
+        <ul>
+          {insumosMP.map((x, i) => (
+            <li key={i}>{nombreLote(x.id_compra)} — cantidad: {x.cantidad}{' '}<button onClick={() => quitarMP(i)}>quitar</button></li>
+          ))}
+        </ul>
 
-      {/* Producto intermedio (insumo principal) */}
-      <h3>Producto intermedio</h3>
-      <SelectorFifo
-        origen="INTERMEDIO"
-        opciones={productosIntermedios.filter((p) => p.habilitado)}
-        obtenerId={(p) => p.id_producto_intermedio}
-        obtenerTexto={(p) => p.descripcion}
-        placeholder="-- Producto intermedio --"
-        onResolver={agregarIntermedioFifo}
-      />
-      <div>
-        <SelectorBuscable
-          opciones={intermedios}
-          valor={intLote}
-          onCambiar={setIntLote}
-          obtenerId={(p) => p.id_produccion_intermedio}
-          obtenerTexto={(p) => `${p.descripcion} - Lote ${p.id_produccion_intermedio} (quedan ${fmtNumero(p.cantidad_restante)}${p.unidad ? ' ' + p.unidad : ''}, costo ${fmtBs(p.costo_unitario)})`}
-          placeholder="-- Producción intermedia (manual) --"
-        />
-        <InputCalculo value={intCantidad} onChange={setIntCantidad} placeholder="Cantidad" />
-        <button onClick={agregarIntermedio}>Agregar intermedio</button>
-      </div>
-      <ul>
-        {insumosIntermedio.map((x, i) => (
-          <li key={i}>{nombreIntermedio(x.id_prod)} — cantidad: {x.cantidad}{' '}<button onClick={() => quitarIntermedio(i)}>quitar</button></li>
-        ))}
-      </ul>
+        {/* Trabajo */}
+        <h3>Trabajo</h3>
+        <div>
+          <SelectorBuscable
+            opciones={jornadas}
+            valor={trabJornada}
+            onCambiar={setTrabJornada}
+            obtenerId={(j) => j.id_jornada}
+            obtenerTexto={(j) => `${j.nombre_trabajador} - ${j.fecha} (quedan ${fmtNumero(j.horas_restantes)}h)`}
+            placeholder="-- Jornada --"
+          />
+          <InputCalculo value={trabHoras} onChange={setTrabHoras} placeholder="Horas a usar" />
+          <button onClick={agregarTrabajo}>Agregar trabajo</button>
+        </div>
+        <ul>
+          {insumosTrabajo.map((x, i) => (
+            <li key={i}>{nombreJornada(x.id_registro)} — horas: {x.horas}{' '}<button onClick={() => quitarTrabajo(i)}>quitar</button></li>
+          ))}
+        </ul>
 
-      {/* Materia prima directa */}
-      <h3>Materia prima directa</h3>
-      <SelectorFifo
-        origen="MP"
-        opciones={materias.filter((m) => m.habilitado)}
-        obtenerId={(m) => m.id_materia_prima}
-        obtenerTexto={(m) => m.descripcion}
-        placeholder="-- Materia prima --"
-        onResolver={agregarMPFifo}
-      />
-      <div>
-        <SelectorBuscable
-          opciones={lotes}
-          valor={mpLote}
-          onCambiar={setMpLote}
-          obtenerId={(l) => l.id_compra}
-          obtenerTexto={(l) => `${l.nombre_materia} - Lote ${l.id_compra} (restante: ${fmtNumero(l.cantidad_restante)})`}
-          placeholder="-- Lote (manual) --"
-        />
-        <InputCalculo value={mpCantidad} onChange={setMpCantidad} placeholder="Cantidad" />
-        <button onClick={agregarMP}>Agregar MP</button>
-      </div>
-      <ul>
-        {insumosMP.map((x, i) => (
-          <li key={i}>{nombreLote(x.id_compra)} — cantidad: {x.cantidad}{' '}<button onClick={() => quitarMP(i)}>quitar</button></li>
-        ))}
-      </ul>
+        {/* Indicadores en vivo (mejora 6.11) */}
+        {(insumosIntermedio.length > 0 || insumosMP.length > 0 || insumosTrabajo.length > 0) && (
+          <p style={{ background: 'var(--superficie)', padding: '0.4rem' }}>
+            <strong>Costo unitario parcial:</strong>{' '}
+            {costoUnitarioParcial !== null ? `${fmtNumero(costoUnitarioParcial, 4)} Bs` : `(ingresa la cantidad — costo insumos: ${fmtBs(costoTotalParcial)})`}
+            {' | '}
+            <strong>Horas hombre invertidas:</strong> {fmtNumero(horasInvertidas)} h
+          </p>
+        )}
 
-      {/* Trabajo */}
-      <h3>Trabajo</h3>
-      <div>
-        <SelectorBuscable
-          opciones={jornadas}
-          valor={trabJornada}
-          onCambiar={setTrabJornada}
-          obtenerId={(j) => j.id_jornada}
-          obtenerTexto={(j) => `${j.nombre_trabajador} - ${j.fecha} (quedan ${fmtNumero(j.horas_restantes)}h)`}
-          placeholder="-- Jornada --"
-        />
-        <InputCalculo value={trabHoras} onChange={setTrabHoras} placeholder="Horas a usar" />
-        <button onClick={agregarTrabajo}>Agregar trabajo</button>
-      </div>
-      <ul>
-        {insumosTrabajo.map((x, i) => (
-          <li key={i}>{nombreJornada(x.id_registro)} — horas: {x.horas}{' '}<button onClick={() => quitarTrabajo(i)}>quitar</button></li>
-        ))}
-      </ul>
-
-      {/* Indicadores en vivo (mejora 6.11) */}
-      {(insumosIntermedio.length > 0 || insumosMP.length > 0 || insumosTrabajo.length > 0) && (
-        <p style={{ background: '#f0f0f0', padding: '0.4rem' }}>
-          <strong>Costo unitario parcial:</strong>{' '}
-          {costoUnitarioParcial !== null ? `${fmtNumero(costoUnitarioParcial, 4)} Bs` : `(ingresa la cantidad — costo insumos: ${fmtBs(costoTotalParcial)})`}
-          {' | '}
-          <strong>Horas hombre invertidas:</strong> {fmtNumero(horasInvertidas)} h
-        </p>
-      )}
-
-      <button onClick={producir}>PRODUCIR</button>
-      {mensaje && <p>{mensaje}</p>}
+        <button className="boton-principal" onClick={producir}>PRODUCIR</button>
+        {mensaje && <p>{mensaje}</p>}
+      </section>
 
       <ResumenProduccion
         encabezado={encabezadoResumen}
@@ -443,7 +445,7 @@ function PaginaProduccionTerminada() {
         acciones={(f) => (
           f.eliminable
             ? <button onClick={() => eliminarProduccion(f.id_produccion)}>Eliminar</button>
-            : <span style={{ color: '#999', fontSize: '0.85em' }} title="Ya se usó (venta/merma/etc): corrígelo con devolución, merma o reproceso">— usado</span>
+            : <span style={{ color: 'var(--apagado)', fontSize: '0.85em' }} title="Ya se usó (venta/merma/etc): corrígelo con devolución, merma o reproceso">— usado</span>
         )}
       />
     </div>

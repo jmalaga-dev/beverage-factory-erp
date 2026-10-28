@@ -68,45 +68,47 @@ function PaginaAbsorcion() {
   return (
     <div>
       <h2>Absorción de costos por botella</h2>
-      <p style={{ fontSize: '0.9em', color: '#888' }}>
+      <p style={{ fontSize: '0.9em', color: 'var(--apagado)' }}>
         Costos que no son insumo directo (un barril, un feriado, una merma) se
         reparten entre las botellas que se produzcan después: cada producción
         les descuenta su parte hasta saldarlos. Así el precio de venta los cubre.
       </p>
 
-      <h3>Registrar utensilio / equipo o feriado</h3>
-      <div>
-        <input type="text" placeholder="Descripción"
-          value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
-        <InputCalculo value={costo} onChange={setCosto} placeholder="Costo" decimales={2} />
-        <SelectorBuscable
-          opciones={cuentas.filter((c) => c.habilitado)}
-          valor={idCuenta}
-          onCambiar={setIdCuenta}
-          obtenerId={(c) => c.id_cuenta}
-          obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
-          placeholder="-- Cuenta de dónde sale --"
-        />
-        <InputCalculo
-          placeholder={sugerencia != null ? `Botellas estimadas (sug. ${sugerencia})` : 'Botellas estimadas'}
-          value={botellas} onChange={setBotellas} />
-        <button onClick={() => registrar('utensilios', 'Utensilio')}>Registrar utensilio</button>
-        {' '}
-        <button onClick={() => registrar('feriados', 'Feriado')}>Registrar feriado</button>
-      </div>
-      <p style={{ fontSize: '0.85em', color: '#888' }}>
-        Si dejas "botellas estimadas" vacío, se usa costo × {tasa} = {sugerencia != null ? sugerencia : '—'} botellas.
-      </p>
+      <section className="tarjeta">
+        <h3>Registrar utensilio / equipo o feriado</h3>
+        <div>
+          <input type="text" placeholder="Descripción"
+            value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
+          <InputCalculo value={costo} onChange={setCosto} placeholder="Costo" decimales={2} />
+          <SelectorBuscable
+            opciones={cuentas.filter((c) => c.habilitado)}
+            valor={idCuenta}
+            onCambiar={setIdCuenta}
+            obtenerId={(c) => c.id_cuenta}
+            obtenerTexto={(c) => `${c.nombre} (saldo: ${fmtBs(c.saldo)})`}
+            placeholder="-- Cuenta de dónde sale --"
+          />
+          <InputCalculo
+            placeholder={sugerencia != null ? `Botellas estimadas (sug. ${sugerencia})` : 'Botellas estimadas'}
+            value={botellas} onChange={setBotellas} />
+          <button className="boton-principal" onClick={() => registrar('utensilios', 'Utensilio')}>Registrar utensilio</button>
+          {' '}
+          <button className="boton-principal" onClick={() => registrar('feriados', 'Feriado')}>Registrar feriado</button>
+        </div>
+        <p style={{ fontSize: '0.85em', color: 'var(--apagado)' }}>
+          Si dejas "botellas estimadas" vacío, se usa costo × {tasa} = {sugerencia != null ? sugerencia : '—'} botellas.
+        </p>
 
-      {mensaje && <p>{mensaje}</p>}
+        {mensaje && <p>{mensaje}</p>}
+      </section>
 
       <h3>Items en absorción</h3>
-      <p style={{ fontSize: '0.85em', color: '#888' }}>
+      <p style={{ fontSize: '0.85em', color: 'var(--apagado)' }}>
         Los ítems de tipo <strong>Merma</strong> no se registran aquí: nacen al
         registrar una merma en <strong>Cierre → Mermas</strong> (que descuenta el
         stock) y aparecen en esta tabla automáticamente.
       </p>
-      <table border="1">
+      <table className="num-c3 num-c4 num-c5">
         <thead>
           <tr>
             <th>Tipo</th><th>Descripción</th><th>Costo</th>

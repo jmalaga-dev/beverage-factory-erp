@@ -32,7 +32,7 @@ class LimiteError extends Component {
 
     return (
       <div style={{
-        border: '1px solid #c00', background: '#fee', color: '#900',
+        border: '1px solid var(--error)', background: 'var(--error-bg)', color: 'var(--error)',
         padding: '1rem', margin: '1rem 0', textAlign: 'left',
       }}>
         <h3 style={{ marginTop: 0 }}>Esta pantalla falló</h3>
@@ -47,7 +47,7 @@ class LimiteError extends Component {
         </p>
         <pre style={{
           whiteSpace: 'pre-wrap', fontSize: '0.8em',
-          background: '#fff', padding: '0.5rem', border: '1px solid #e99',
+          background: 'var(--bg)', padding: '0.5rem', border: '1px solid var(--error)',
         }}>
           {String(this.state.error && (this.state.error.stack || this.state.error.message))}
         </pre>

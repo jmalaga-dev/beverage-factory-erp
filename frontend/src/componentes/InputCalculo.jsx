@@ -20,7 +20,7 @@ function InputCalculo({ value, onChange, placeholder, width = '7rem', style, dec
         style={{ width, ...style }}
       />
       {tieneOperacion && (
-        <span style={{ marginLeft: '0.3rem', color: Number.isNaN(resultado) ? '#a00' : '#557', fontSize: '0.85em' }}>
+        <span style={{ marginLeft: '0.3rem', color: Number.isNaN(resultado) ? 'var(--error)' : 'var(--apagado)', fontSize: '0.85em' }}>
           {Number.isNaN(resultado) ? '= (inválido)' : `= ${fmtNumero(resultado, decimales)}`}
         </span>
       )}

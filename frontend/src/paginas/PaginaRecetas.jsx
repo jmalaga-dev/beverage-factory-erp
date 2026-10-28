@@ -144,7 +144,7 @@ function PaginaRecetas() {
 
   function tablaRecetas(lista) {
     return (
-      <table border="1">
+      <table>
         <thead>
           <tr><th>Produce</th><th>Nombre</th><th>Rendimiento</th><th>Insumos</th><th>Estado</th><th>Acciones</th></tr>
         </thead>
@@ -183,70 +183,72 @@ function PaginaRecetas() {
 
   return (
     <div>
-      <h2>{editandoId ? 'Editar receta' : 'Nueva receta'}</h2>
-      <p style={{ fontSize: '0.9em', color: '#888' }}>
-        Una receta produce un producto (intermedio o terminado) a partir de un
-        rendimiento base (ej. "esta receta rinde 10 L") y sus insumos. Al aplicarla
-        en Producción se escala a lo que vayas a producir y resuelve los lotes por FIFO.
-      </p>
-      <div>
-        <select value={tipo} onChange={(e) => { setTipo(e.target.value); setIdProducto(''); setRendimiento(''); setRendimientoPaquetes('') }}>
-          <option value="INTERMEDIO">Producto intermedio</option>
-          <option value="TERMINADO">Producto terminado</option>
-        </select>
-        <SelectorBuscable
-          opciones={opcionesProducto}
-          valor={idProducto}
-          onCambiar={elegirProducto}
-          obtenerId={obtenerIdProducto}
-          obtenerTexto={(p) => p.descripcion}
-          placeholder={`-- Producto ${tipo === 'TERMINADO' ? 'terminado' : 'intermedio'} que produce --`}
-        />
-        <input type="text" placeholder="Nombre (opcional)" value={nombre} onChange={(e) => setNombre(e.target.value)} />
-        {tipo === 'TERMINADO' ? (
-          <CantidadPaquetes
-            botellasPorPaquete={bppElegido}
-            paquetes={rendimientoPaquetes}
-            botellas={rendimiento}
-            onCambiarPaquetes={setRendimientoPaquetes}
-            onCambiarBotellas={setRendimiento}
-            etiquetaBotellas="Rendimiento base (botellas)"
-          />
-        ) : (
-          <InputCalculo value={rendimiento} onChange={setRendimiento} placeholder="Rendimiento base" />
-        )}
-      </div>
-
-      <h4>Insumos de la receta</h4>
-      <div>
-        <select value={tipoIns} onChange={(e) => { setTipoIns(e.target.value); setIdIns('') }}>
-          <option value="MP">Materia prima</option>
-          <option value="INTERMEDIO">Producto intermedio</option>
-        </select>
-        {tipoIns === 'MP' ? (
+      <section className="tarjeta">
+        <h2>{editandoId ? 'Editar receta' : 'Nueva receta'}</h2>
+        <p style={{ fontSize: '0.9em', color: 'var(--apagado)' }}>
+          Una receta produce un producto (intermedio o terminado) a partir de un
+          rendimiento base (ej. "esta receta rinde 10 L") y sus insumos. Al aplicarla
+          en Producción se escala a lo que vayas a producir y resuelve los lotes por FIFO.
+        </p>
+        <div>
+          <select value={tipo} onChange={(e) => { setTipo(e.target.value); setIdProducto(''); setRendimiento(''); setRendimientoPaquetes('') }}>
+            <option value="INTERMEDIO">Producto intermedio</option>
+            <option value="TERMINADO">Producto terminado</option>
+          </select>
           <SelectorBuscable
-            opciones={materias.filter((m) => m.habilitado)} valor={idIns} onCambiar={setIdIns}
-            obtenerId={(m) => m.id_materia_prima} obtenerTexto={(m) => m.descripcion} placeholder="-- Materia prima --"
+            opciones={opcionesProducto}
+            valor={idProducto}
+            onCambiar={elegirProducto}
+            obtenerId={obtenerIdProducto}
+            obtenerTexto={(p) => p.descripcion}
+            placeholder={`-- Producto ${tipo === 'TERMINADO' ? 'terminado' : 'intermedio'} que produce --`}
           />
-        ) : (
-          <SelectorBuscable
-            opciones={intermedios.filter((p) => p.habilitado)} valor={idIns} onCambiar={setIdIns}
-            obtenerId={(p) => p.id_producto_intermedio} obtenerTexto={(p) => p.descripcion} placeholder="-- Producto intermedio --"
-          />
-        )}
-        <InputCalculo value={cantIns} onChange={setCantIns} placeholder="Cantidad" />
-        <button onClick={agregarDetalle}>Agregar insumo</button>
-      </div>
-      <ul>
-        {detalles.map((d, i) => (
-          <li key={i}>{d.nombre} — {fmtNumero(d.cantidad, 6)} ({d.tipo === 'MP' ? 'materia prima' : 'intermedio'})
-            {' '}<button onClick={() => quitarDetalle(i)}>quitar</button></li>
-        ))}
-      </ul>
+          <input type="text" placeholder="Nombre (opcional)" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+          {tipo === 'TERMINADO' ? (
+            <CantidadPaquetes
+              botellasPorPaquete={bppElegido}
+              paquetes={rendimientoPaquetes}
+              botellas={rendimiento}
+              onCambiarPaquetes={setRendimientoPaquetes}
+              onCambiarBotellas={setRendimiento}
+              etiquetaBotellas="Rendimiento base (botellas)"
+            />
+          ) : (
+            <InputCalculo value={rendimiento} onChange={setRendimiento} placeholder="Rendimiento base" />
+          )}
+        </div>
 
-      <button onClick={guardar}>{editandoId ? 'Guardar cambios' : 'Crear receta'}</button>
-      {editandoId && <button onClick={limpiarForm} style={{ marginLeft: '0.5rem' }}>Cancelar edición</button>}
-      {mensaje && <p>{mensaje}</p>}
+        <h4>Insumos de la receta</h4>
+        <div>
+          <select value={tipoIns} onChange={(e) => { setTipoIns(e.target.value); setIdIns('') }}>
+            <option value="MP">Materia prima</option>
+            <option value="INTERMEDIO">Producto intermedio</option>
+          </select>
+          {tipoIns === 'MP' ? (
+            <SelectorBuscable
+              opciones={materias.filter((m) => m.habilitado)} valor={idIns} onCambiar={setIdIns}
+              obtenerId={(m) => m.id_materia_prima} obtenerTexto={(m) => m.descripcion} placeholder="-- Materia prima --"
+            />
+          ) : (
+            <SelectorBuscable
+              opciones={intermedios.filter((p) => p.habilitado)} valor={idIns} onCambiar={setIdIns}
+              obtenerId={(p) => p.id_producto_intermedio} obtenerTexto={(p) => p.descripcion} placeholder="-- Producto intermedio --"
+            />
+          )}
+          <InputCalculo value={cantIns} onChange={setCantIns} placeholder="Cantidad" />
+          <button onClick={agregarDetalle}>Agregar insumo</button>
+        </div>
+        <ul>
+          {detalles.map((d, i) => (
+            <li key={i}>{d.nombre} — {fmtNumero(d.cantidad, 6)} ({d.tipo === 'MP' ? 'materia prima' : 'intermedio'})
+              {' '}<button onClick={() => quitarDetalle(i)}>quitar</button></li>
+          ))}
+        </ul>
+
+        <button className="boton-principal" onClick={guardar}>{editandoId ? 'Guardar cambios' : 'Crear receta'}</button>
+        {editandoId && <button onClick={limpiarForm} style={{ marginLeft: '0.5rem' }}>Cancelar edición</button>}
+        {mensaje && <p>{mensaje}</p>}
+      </section>
 
       <h3 style={{ cursor: 'pointer', userSelect: 'none' }} onClick={() => setAbiertoInt(!abiertoInt)}>
         {abiertoInt ? '▾' : '▸'} Recetas de producto intermedio ({recetasInt.length})

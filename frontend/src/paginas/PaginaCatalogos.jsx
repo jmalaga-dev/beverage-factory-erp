@@ -8,7 +8,7 @@ function PaginaCatalogos() {
   return (
     <div>
       <h2>Catálogos</h2>
-      <p style={{ fontSize: '0.9em', color: '#888' }}>
+      <p style={{ fontSize: '0.9em', color: 'var(--apagado)' }}>
         Editar un registro es seguro (no afecta el historial). Para dar de baja algo
         que ya se usó, deshabilítalo: desaparece de los desplegables sin borrarse.
         Borrar solo está disponible si el registro no tiene historial.

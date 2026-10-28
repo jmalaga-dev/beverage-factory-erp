@@ -324,158 +324,160 @@ function PaginaVentas() {
 
   return (
     <div>
-      <h2>Registrar venta</h2>
+      <section className="tarjeta">
+        <h2>Registrar venta</h2>
 
-      <div>
-        <SelectorBuscable
-          opciones={clientes.filter((c) => c.habilitado)}
-          valor={idCliente}
-          onCambiar={setIdCliente}
-          obtenerId={(c) => c.id_cliente}
-          obtenerTexto={textoCliente}
-          placeholder="-- Cliente (nombre, celular o licorería) --"
-        />
-      </div>
+        <div>
+          <SelectorBuscable
+            opciones={clientes.filter((c) => c.habilitado)}
+            valor={idCliente}
+            onCambiar={setIdCliente}
+            obtenerId={(c) => c.id_cliente}
+            obtenerTexto={textoCliente}
+            placeholder="-- Cliente (nombre, celular o licorería) --"
+          />
+        </div>
 
-      <div style={{ margin: '0.5rem 0' }}>
-        <label>
-          Margen sugerido:{' '}
-          <input type="number" value={margen} onChange={(e) => setMargen(e.target.value)}
-            style={{ width: '4rem' }} /> %
-        </label>
-        <span style={{ marginLeft: '0.5rem', color: '#557', fontSize: '0.85em' }}>
-          (precio sugerido = mayor entre el recomendado y costo/(1−margen))
-        </span>
-      </div>
-
-      {/* Agregar línea de venta */}
-      <h3>Agregar producto a la venta</h3>
-      <div>
-        <SelectorBuscable
-          opciones={lotes}
-          valor={linProd}
-          onCambiar={elegirProducto}
-          obtenerId={(l) => l.id_produccion}
-          obtenerTexto={(l) => `${l.nombre_producto} - Lote ${l.id_produccion} (stock: ${fmtNumero(l.stock)} | costo: ${fmtBs(l.costo_unitario)} | sugerido: ${fmtBs(precioSugerido(l))})`}
-          placeholder="-- Lote de producto --"
-        />
-        <CantidadPaquetes
-          botellasPorPaquete={bppEnCurso}
-          paquetes={linCantidadPaquetes}
-          botellas={linCantidad}
-          onCambiarPaquetes={setLinCantidadPaquetes}
-          onCambiarBotellas={setLinCantidad}
-        />
-        <InputCalculo value={linPrecio} onChange={setLinPrecio} placeholder="Precio de venta" decimales={2} />
-        <button onClick={agregarLinea}>Agregar línea</button>
-      </div>
-
-      {precioBajoCosto && (
-        <p style={{ color: 'red' }}>
-          ⚠ El precio ({fmtBs(evaluar(linPrecio))}) es menor al costo del lote ({fmtBs(loteEnCurso.costo_unitario)})
-        </p>
-      )}
-
-      {/* Resolver por FIFO: llena varias líneas de golpe */}
-      <SelectorFifo
-        origen="TERMINADO"
-        opciones={productos}
-        obtenerId={(p) => p.id_producto}
-        obtenerTexto={(p) => p.nombre_producto}
-        placeholder="-- Producto (FIFO) --"
-        onResolver={agregarPorFifo}
-        obtenerBotellasPorPaquete={(p) => p.botellas_por_paquete}
-      />
-
-      {/* Líneas de la venta como tabla */}
-      {lineas.length > 0 && (
-        <table border="1" style={{ marginTop: '0.5rem', borderCollapse: 'collapse' }}>
-          <thead>
-            <tr>
-              <th>Producto - Lote</th>
-              <th>Cant.</th>
-              <th>Costo u.</th>
-              <th>Precio sugerido</th>
-              <th>Precio</th>
-              <th>Ganancia línea</th>
-              <th>Margen %</th>
-              <th>Markup %</th>
-              {hayTaxi && <th>Taxi</th>}
-              {hayTaxi && <th>Neto</th>}
-              <th></th>
-            </tr>
-          </thead>
-          <tbody>
-            {filas.map((f, i) => (
-              <tr key={i} style={f.bajoCosto ? { color: 'red' } : undefined}>
-                <td>{nombreLote(f.id_produccion)}{f.bajoCosto && ' ⚠'}</td>
-                <td style={{ textAlign: 'right' }}>
-                  {fmtNumero(f.cantidad, 2)}
-                  {f.bpp > 1 && (
-                    <span style={{ color: '#557', fontSize: '0.85em' }}>
-                      {' '}({fmtNumero(f.cantidad / f.bpp)} paq)
-                    </span>
-                  )}
-                </td>
-                <td style={{ textAlign: 'right' }}>{fmtMoneda(f.costo)}</td>
-                <td style={{ textAlign: 'right', color: '#557' }}>{fmtMoneda(f.sugerido)}</td>
-                <td style={{ textAlign: 'right' }}>
-                  <InputCalculo value={f.precio_texto} onChange={(v) => cambiarPrecioLinea(i, v)}
-                    width="5.5rem" style={{ textAlign: 'right' }} decimales={2} />
-                </td>
-                <td style={{ textAlign: 'right' }}>{fmtMoneda(f.gananciaBruta)}</td>
-                <td style={{ textAlign: 'right' }}>{fmtNumero(f.pct, 1)}%</td>
-                <td style={{ textAlign: 'right' }}>{fmtNumero(f.pctMarkup, 1)}%</td>
-                {hayTaxi && <td style={{ textAlign: 'right' }}>{fmtMoneda(f.taxiLinea)}</td>}
-                {hayTaxi && <td style={{ textAlign: 'right', color: f.gananciaNeta < 0 ? 'red' : undefined }}>{fmtMoneda(f.gananciaNeta)}</td>}
-                <td><button onClick={() => quitarLinea(i)}>quitar</button></td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      )}
-
-      {/* Taxi/delivery: baja el ingreso neto que entra (item 8) */}
-      {lineas.length > 0 && (
         <div style={{ margin: '0.5rem 0' }}>
           <label>
-            Taxi/delivery (baja lo que entra, se prorratea por botella):{' '}
-            <InputCalculo value={taxi} onChange={setTaxi} placeholder="0.00" decimales={2} />
+            Margen sugerido:{' '}
+            <input type="number" value={margen} onChange={(e) => setMargen(e.target.value)}
+              style={{ width: '4rem' }} /> %
           </label>
-          {hayTaxi && (
-            <span style={{ marginLeft: '0.5rem', color: '#557' }}>
-              = {fmtMoneda(taxiPorBotella)} Bs por botella ({fmtNumero(totalBotellasVenta, 2)} botellas) — entra el neto
-            </span>
-          )}
+          <span style={{ marginLeft: '0.5rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
+            (precio sugerido = mayor entre el recomendado y costo/(1−margen))
+          </span>
         </div>
-      )}
 
-      {/* Totales de la venta */}
-      {lineas.length > 0 && (
-        <div style={{ margin: '0.5rem 0', lineHeight: 1.6 }}>
-          <div>Ingreso: <strong>{fmtMoneda(totIngreso)} Bs</strong>{'  ·  '}
-            Costo: {fmtMoneda(totCosto)} Bs{'  ·  '}
-            Ganancia bruta: {fmtMoneda(totBruta)} Bs</div>
-          {hayTaxi && <div>Taxi total: {fmtMoneda(taxiNum)} Bs</div>}
-          <div>
-            <strong>Ganancia {hayTaxi ? 'neta' : ''}: {fmtMoneda(gananciaFinal)} Bs</strong>
-            {'  ·  '}Margen ponderado: <strong>{fmtNumero(pctPonderado, 1)}%</strong>
-            {'  ·  '}Markup ponderado: <strong>{fmtNumero(pctMarkupPonderado, 1)}%</strong>
+        {/* Agregar línea de venta */}
+        <h3>Agregar producto a la venta</h3>
+        <div>
+          <SelectorBuscable
+            opciones={lotes}
+            valor={linProd}
+            onCambiar={elegirProducto}
+            obtenerId={(l) => l.id_produccion}
+            obtenerTexto={(l) => `${l.nombre_producto} - Lote ${l.id_produccion} (stock: ${fmtNumero(l.stock)} | costo: ${fmtBs(l.costo_unitario)} | sugerido: ${fmtBs(precioSugerido(l))})`}
+            placeholder="-- Lote de producto --"
+          />
+          <CantidadPaquetes
+            botellasPorPaquete={bppEnCurso}
+            paquetes={linCantidadPaquetes}
+            botellas={linCantidad}
+            onCambiarPaquetes={setLinCantidadPaquetes}
+            onCambiarBotellas={setLinCantidad}
+          />
+          <InputCalculo value={linPrecio} onChange={setLinPrecio} placeholder="Precio de venta" decimales={2} />
+          <button onClick={agregarLinea}>Agregar línea</button>
+        </div>
+
+        {precioBajoCosto && (
+          <p style={{ color: 'var(--error)' }}>
+            ⚠ El precio ({fmtBs(evaluar(linPrecio))}) es menor al costo del lote ({fmtBs(loteEnCurso.costo_unitario)})
+          </p>
+        )}
+
+        {/* Resolver por FIFO: llena varias líneas de golpe */}
+        <SelectorFifo
+          origen="TERMINADO"
+          opciones={productos}
+          obtenerId={(p) => p.id_producto}
+          obtenerTexto={(p) => p.nombre_producto}
+          placeholder="-- Producto (FIFO) --"
+          onResolver={agregarPorFifo}
+          obtenerBotellasPorPaquete={(p) => p.botellas_por_paquete}
+        />
+
+        {/* Líneas de la venta como tabla */}
+        {lineas.length > 0 && (
+          <table className="num-c2 num-c3 num-c4 num-c5 num-c6 num-c7 num-c8 num-c9 num-c10" style={{ marginTop: '0.5rem' }}>
+            <thead>
+              <tr>
+                <th>Producto - Lote</th>
+                <th>Cant.</th>
+                <th>Costo u.</th>
+                <th>Precio sugerido</th>
+                <th>Precio</th>
+                <th>Ganancia línea</th>
+                <th>Margen %</th>
+                <th>Markup %</th>
+                {hayTaxi && <th>Taxi</th>}
+                {hayTaxi && <th>Neto</th>}
+                <th></th>
+              </tr>
+            </thead>
+            <tbody>
+              {filas.map((f, i) => (
+                <tr key={i} style={f.bajoCosto ? { color: 'var(--error)' } : undefined}>
+                  <td>{nombreLote(f.id_produccion)}{f.bajoCosto && ' ⚠'}</td>
+                  <td style={{ textAlign: 'right' }}>
+                    {fmtNumero(f.cantidad, 2)}
+                    {f.bpp > 1 && (
+                      <span style={{ color: 'var(--apagado)', fontSize: '0.85em' }}>
+                        {' '}({fmtNumero(f.cantidad / f.bpp)} paq)
+                      </span>
+                    )}
+                  </td>
+                  <td style={{ textAlign: 'right' }}>{fmtMoneda(f.costo)}</td>
+                  <td style={{ textAlign: 'right', color: 'var(--apagado)' }}>{fmtMoneda(f.sugerido)}</td>
+                  <td style={{ textAlign: 'right' }}>
+                    <InputCalculo value={f.precio_texto} onChange={(v) => cambiarPrecioLinea(i, v)}
+                      width="5.5rem" style={{ textAlign: 'right' }} decimales={2} />
+                  </td>
+                  <td style={{ textAlign: 'right' }}>{fmtMoneda(f.gananciaBruta)}</td>
+                  <td style={{ textAlign: 'right' }}>{fmtNumero(f.pct, 1)}%</td>
+                  <td style={{ textAlign: 'right' }}>{fmtNumero(f.pctMarkup, 1)}%</td>
+                  {hayTaxi && <td style={{ textAlign: 'right' }}>{fmtMoneda(f.taxiLinea)}</td>}
+                  {hayTaxi && <td style={{ textAlign: 'right', color: f.gananciaNeta < 0 ? 'var(--error)' : undefined }}>{fmtMoneda(f.gananciaNeta)}</td>}
+                  <td><button onClick={() => quitarLinea(i)}>quitar</button></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+
+        {/* Taxi/delivery: baja el ingreso neto que entra (item 8) */}
+        {lineas.length > 0 && (
+          <div style={{ margin: '0.5rem 0' }}>
+            <label>
+              Taxi/delivery (baja lo que entra, se prorratea por botella):{' '}
+              <InputCalculo value={taxi} onChange={setTaxi} placeholder="0.00" decimales={2} />
+            </label>
+            {hayTaxi && (
+              <span style={{ marginLeft: '0.5rem', color: 'var(--apagado)' }}>
+                = {fmtMoneda(taxiPorBotella)} Bs por botella ({fmtNumero(totalBotellasVenta, 2)} botellas) — entra el neto
+              </span>
+            )}
           </div>
-        </div>
-      )}
+        )}
 
-      {/* Reparto 70/30 del ingreso entre Fábrica y Casa (2.C) */}
-      {reparto && (
-        <div style={{ margin: '0.5rem 0', padding: '0.4rem', background: '#eef7ee' }}>
-          <strong>Reparto del ingreso</strong> (100% a Fábrica hasta recuperar la inversión de cada producto; después 70/30):{' '}
-          Fábrica <strong>{fmtMoneda(reparto.total_fabrica)} Bs</strong>{'  ·  '}
-          Casa <strong>{fmtMoneda(reparto.total_casa)} Bs</strong>
-        </div>
-      )}
+        {/* Totales de la venta */}
+        {lineas.length > 0 && (
+          <div style={{ margin: '0.5rem 0', lineHeight: 1.6 }}>
+            <div>Ingreso: <strong>{fmtMoneda(totIngreso)} Bs</strong>{'  ·  '}
+              Costo: {fmtMoneda(totCosto)} Bs{'  ·  '}
+              Ganancia bruta: {fmtMoneda(totBruta)} Bs</div>
+            {hayTaxi && <div>Taxi total: {fmtMoneda(taxiNum)} Bs</div>}
+            <div>
+              <strong>Ganancia {hayTaxi ? 'neta' : ''}: {fmtMoneda(gananciaFinal)} Bs</strong>
+              {'  ·  '}Margen ponderado: <strong>{fmtNumero(pctPonderado, 1)}%</strong>
+              {'  ·  '}Markup ponderado: <strong>{fmtNumero(pctMarkupPonderado, 1)}%</strong>
+            </div>
+          </div>
+        )}
 
-      <button onClick={registrarVenta}>REGISTRAR VENTA</button>
-      {mensaje && <p>{mensaje}</p>}
+        {/* Reparto 70/30 del ingreso entre Fábrica y Casa (2.C) */}
+        {reparto && (
+          <div style={{ margin: '0.5rem 0', padding: '0.4rem', background: 'var(--exito-bg)' }}>
+            <strong>Reparto del ingreso</strong> (100% a Fábrica hasta recuperar la inversión de cada producto; después 70/30):{' '}
+            Fábrica <strong>{fmtMoneda(reparto.total_fabrica)} Bs</strong>{'  ·  '}
+            Casa <strong>{fmtMoneda(reparto.total_casa)} Bs</strong>
+          </div>
+        )}
+
+        <button className="boton-principal" onClick={registrarVenta}>REGISTRAR VENTA</button>
+        {mensaje && <p>{mensaje}</p>}
+      </section>
 
       <div style={{ margin: '1rem 0 0.3rem' }}>
         <label>

@@ -54,7 +54,7 @@ function DetalleFoto({ idBalance, titulo, variante = 'a' }) {
         {abierto ? '▾' : '▸'} {titulo}
       </h3>
 
-      {abierto && error && <p style={{ color: '#a00' }}>{error}</p>}
+      {abierto && error && <p style={{ color: 'var(--error)' }}>{error}</p>}
       {abierto && !datos && !error && <p>Cargando…</p>}
 
       {abierto && datos && (
@@ -67,7 +67,7 @@ function DetalleFoto({ idBalance, titulo, variante = 'a' }) {
             // leerían como "no tenía stock de eso" en vez de "no se guardaba".
             if (filas.length === 0) {
               return (
-                <p key={clave} style={{ color: '#a06000', margin: '0.3rem 0' }}>
+                <p key={clave} style={{ color: 'var(--aviso)', margin: '0.3rem 0' }}>
                   <strong>{nombre}:</strong> sin detalle guardado en esta foto
                   (es anterior a que se empezara a capturar este bloque).
                 </p>

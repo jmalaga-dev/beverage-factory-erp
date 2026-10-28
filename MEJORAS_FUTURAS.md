@@ -1147,7 +1147,7 @@ Operaciones, Finanzas, Cierre) con submenús o secciones.
 al pasar el mouse (clic como respaldo para teclado/táctil). Se resalta la
 categoría y el link activos.
 
-### 6.9 Mejora general de estilos (CSS) — Opus (pendiente)
+### 6.9 Mejora general de estilos (CSS) — Opus (implementado)
 El MVP usa estilos por defecto (tablas con border=1, modo oscuro de Vite). Diseñar
 una identidad visual propia: colores, tipografía, espaciado, tablas con mejor
 formato.
@@ -1169,6 +1169,40 @@ Propuesta concreta:
 - Probar en tema claro y oscuro.
 Toca casi todas las pantallas: hacerlo en una sesión propia, por partes
 (primero tokens + encabezado + tablas, después pantalla por pantalla).
+
+**Estado: implementado (28-10-2026).** Hecho en cuatro partes, sin tocar
+lógica de negocio:
+1. **Tokens** en `frontend/src/index.css`, con versión clara y oscura:
+   `--exito`, `--aviso`, `--error`, `--apagado`, `--info` (cada uno con su
+   fondo `-bg`), `--superficie`/`--superficie-2` y un `--grupo-*` por grupo
+   del menú (Configurar gris azulado, Producción verde azulado, Ventas azul,
+   Finanzas violeta, Cierre rojizo; sin verde ni rojo puros, que ya
+   significan éxito y error). Los ~130 colores sueltos de las pantallas
+   (`'#a00'`, `'#888'`, fondos como `#eef7ee`) pasaron a esos tokens: los
+   fondos claros fijos no se leían en tema oscuro.
+2. **Encabezado y color por sección.** Logo (`frontend/public/fabrica-v2.png`,
+   también favicon) y título chico. El menú (`MenuCategoria`) muestra un
+   punto con el color de cada grupo y subraya el activo. `App.jsx` (`Marco`)
+   averigua el grupo de la ruta y lo pasa como variable CSS `--grupo` al
+   `<main>`: borde superior, ubicación ("PRODUCCIÓN › COMPRAS") y los `h2`
+   toman ese color. Las pantallas no saben de qué grupo son: si una cambia de
+   grupo en `categorias`, cambia de color sola.
+3. **Tablas** (estilo global en `App.css`, salvo `.tabla-balance`): filas
+   alternadas (en el `<tr>`, para que un fondo de estado gane), encabezado
+   fijo al hacer scroll, texto a la izquierda y números a la derecha, sin
+   `border="1"`. `TablaFiltrable` y `Catalogo` detectan solas las columnas
+   numéricas (todos los valores `number`); las tablas sueltas declaran sus
+   columnas con `className="num-c3 num-c4"`.
+4. **Formularios en tarjetas** (`<section className="tarjeta">`, fondo apenas
+   distinto y filete del color del grupo) en todas las pantallas que cargan
+   datos, y el botón que guarda con `boton-principal` (lleno del color del
+   grupo). Campos y botones tienen un estilo base común. En Gastos y Mermas
+   el botón de registrar pasó al final de su tarjeta, después de las
+   opciones (aporte externo, absorción), que antes quedaban debajo.
+
+Revisado en tema claro y oscuro con la base demo. Pendiente menor: el aviso
+fijo de "fecha distinta de hoy" tapa el encabezado fijo de una tabla mientras
+está visible.
 
 ### 6.16 Pago parcial por otra persona también en el gasto individual (pendiente)
 10.40 lo resolvió en la tabla de varios gastos (la línea se parte en dos). El

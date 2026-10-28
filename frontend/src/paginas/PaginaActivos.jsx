@@ -119,20 +119,22 @@ function PaginaActivos() {
       <p>Casa, vehículo, equipos... suman al patrimonio y a los escenarios de liquidez en el Balance.</p>
 
       {/* Crear tipo de bien */}
-      <h3>Tipo de bien</h3>
-      <div>
-        <input type="text" placeholder="Nuevo tipo (ej. Casa, Vehículo de reparto)"
-          value={nuevoTipo} onChange={(e) => setNuevoTipo(e.target.value)} />
-        <select value={nuevaCategoria} onChange={(e) => setNuevaCategoria(e.target.value)}>
-          <option value="">-- Categoría --</option>
-          {CATEGORIAS_TIPO_BIEN.map((c) => (
-            <option key={c.valor} value={c.valor}>{c.etiqueta}</option>
-          ))}
-        </select>
-        <button onClick={crearTipo}>Agregar tipo</button>
-      </div>
+      <section className="tarjeta">
+        <h3>Tipo de bien</h3>
+        <div>
+          <input type="text" placeholder="Nuevo tipo (ej. Casa, Vehículo de reparto)"
+            value={nuevoTipo} onChange={(e) => setNuevoTipo(e.target.value)} />
+          <select value={nuevaCategoria} onChange={(e) => setNuevaCategoria(e.target.value)}>
+            <option value="">-- Categoría --</option>
+            {CATEGORIAS_TIPO_BIEN.map((c) => (
+              <option key={c.valor} value={c.valor}>{c.etiqueta}</option>
+            ))}
+          </select>
+          <button className="boton-principal" onClick={crearTipo}>Agregar tipo</button>
+        </div>
+      </section>
 
-      <table border="1">
+      <table>
         <thead>
           <tr><th>Tipo de bien</th><th>Categoría</th><th>Acciones</th></tr>
         </thead>
@@ -167,26 +169,28 @@ function PaginaActivos() {
       </table>
 
       {/* Crear activo */}
-      <h3>Nuevo activo</h3>
-      <div>
-        <input type="text" placeholder="Descripción"
-          value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
-        <InputCalculo value={valor} onChange={setValor} placeholder="Valor" decimales={2} />
-        <SelectorBuscable
-          opciones={tipos}
-          valor={idTipo}
-          onCambiar={setIdTipo}
-          obtenerId={(t) => t.id_tipo_bien}
-          obtenerTexto={(t) => t.nombre}
-          placeholder="-- Tipo de bien --"
-        />
-        <button onClick={crearActivo}>Registrar activo</button>
-      </div>
+      <section className="tarjeta">
+        <h3>Nuevo activo</h3>
+        <div>
+          <input type="text" placeholder="Descripción"
+            value={descripcion} onChange={(e) => setDescripcion(e.target.value)} />
+          <InputCalculo value={valor} onChange={setValor} placeholder="Valor" decimales={2} />
+          <SelectorBuscable
+            opciones={tipos}
+            valor={idTipo}
+            onCambiar={setIdTipo}
+            obtenerId={(t) => t.id_tipo_bien}
+            obtenerTexto={(t) => t.nombre}
+            placeholder="-- Tipo de bien --"
+          />
+          <button className="boton-principal" onClick={crearActivo}>Registrar activo</button>
+        </div>
 
-      {mensaje && <p>{mensaje}</p>}
+        {mensaje && <p>{mensaje}</p>}
+      </section>
 
       <h3>Activos registrados (total: {fmtMoneda(totalActivos)} Bs)</h3>
-      <table border="1">
+      <table className="num-c3">
         <thead>
           <tr><th>Descripción</th><th>Tipo</th><th>Valor</th><th>Acciones</th></tr>
         </thead>

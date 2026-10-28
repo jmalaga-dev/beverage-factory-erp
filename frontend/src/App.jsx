@@ -29,14 +29,15 @@ import PaginaBalance from './paginas/PaginaBalance'
 import PaginaComparativaBalances from './paginas/PaginaComparativaBalances'
 
 // Grupos del menu principal: agrupan las paginas por su lugar en el
-// flujo del negocio, en vez de una lista plana de 11 links.
+// flujo del negocio, en vez de una lista plana de 11 links. La `clave` elige
+// el color del grupo (--grupo-<clave> en index.css, mejora 6.9).
 const categorias = [
-  { titulo: 'Configurar', links: [
+  { titulo: 'Configurar', clave: 'configurar', links: [
     { to: '/catalogos', label: 'Catálogos' },
     { to: '/proveedores', label: 'Proveedores' },
     { to: '/activos', label: 'Activos' },   // registro de bienes, no un cierre
   ] },
-  { titulo: 'Producción', links: [
+  { titulo: 'Producción', clave: 'produccion', links: [
     // Subgrupo 1: el flujo de producir (de la compra al lote terminado).
     { to: '/compras', label: 'Compras' },
     { to: '/jornadas', label: 'Jornadas' },
@@ -49,12 +50,12 @@ const categorias = [
     { to: '/mermas', label: 'Mermas' },     // ajuste de inventario
     { to: '/cierre-semanal', label: 'Cierre producción' },
   ] },
-  { titulo: 'Ventas', links: [
+  { titulo: 'Ventas', clave: 'ventas', links: [
     { to: '/clientes', label: 'Clientes' },
     { to: '/ventas', label: 'Ventas' },
     { to: '/devoluciones', label: 'Devoluciones y Reproceso' },  // evento post-venta
   ] },
-  { titulo: 'Finanzas', links: [
+  { titulo: 'Finanzas', clave: 'finanzas', links: [
     { to: '/pagos', label: 'Pagos' },
     { to: '/gastos', label: 'Gastos' },
     { to: '/transferencias', label: 'Transferencias' },
@@ -63,7 +64,7 @@ const categorias = [
   // Cierre = el cierre de MES: prorratear gastos, tomar la foto de balance y
   // compararla con las anteriores. El cierre de PRODUCCION (asignar trabajo a
   // lo producido en la semana) vive en Producción, junto a lo que cierra.
-  { titulo: 'Cierre', links: [
+  { titulo: 'Cierre', clave: 'cierre', links: [
     { to: '/prorrateo', label: 'Cierre de mes' },
     { to: '/balance', label: 'Balance' },
     { to: '/comparar-balances', label: 'Comparar cierres' },
@@ -86,7 +87,7 @@ function FechaGlobalInput() {
   const { fechaGlobal, setFechaGlobal } = useFechaGlobal()
   const { color, texto } = estadoFecha(fechaGlobal)
   return (
-    <div style={{ textAlign: 'center', marginBottom: '0.5rem' }}>
+    <div className="no-imprimir">
       <label style={{ fontSize: '0.9em', color }}>
         Fecha para nuevos registros:{' '}
         <input type="date" value={fechaGlobal} onChange={(e) => setFechaGlobal(e.target.value)} />
@@ -121,23 +122,59 @@ function AvisoFechaGlobal() {
 function AppInterno() {
   return (
     <BrowserRouter>
-      <div>
-        <AvisoFechaGlobal />
-        <h1>Fábrica V2</h1>
+      <Marco />
+    </BrowserRouter>
+  )
+}
+
+// El grupo del menu al que pertenece la ruta actual (o null en una ruta
+// desconocida). Lo usan el menu y el marco de la pantalla para pintarse.
+function grupoDe(ruta) {
+  return categorias.find((c) => c.links.some((l) => l.to === ruta)) || null
+}
+
+// Encabezado + menu + pantalla. Separado de AppInterno porque necesita
+// useLocation, que solo existe dentro del Router.
+//
+// Mejora 6.9: la pantalla toma el color de su grupo del menu. Se pasa como
+// variable CSS (--grupo) en el style del <main>, y App.css la usa para el
+// borde superior, la etiqueta del grupo y los titulos h2. Asi una pantalla
+// no tiene que saber de que grupo es: lo decide el menu, en un solo lugar.
+function Marco() {
+  const location = useLocation()
+  const grupo = grupoDe(location.pathname)
+  const pagina = grupo?.links.find((l) => l.to === location.pathname)
+  return (
+    <div>
+      <AvisoFechaGlobal />
+      <header className="encabezado">
+        <div className="encabezado__marca">
+          <img src="/fabrica-v2.png" alt="" width="44" height="44" />
+          <h1>Fábrica V2</h1>
+        </div>
         <FechaGlobalInput />
-        <PanelSaldos />
+      </header>
+      <PanelSaldos />
 
-        {/* Menú de navegación agrupado por categorías */}
-        <nav style={{ display: 'flex', justifyContent: 'center', flexWrap: 'wrap' }}>
-          {categorias.map((c) => (
-            <MenuCategoria key={c.titulo} titulo={c.titulo} links={c.links} />
-          ))}
-        </nav>
+      {/* Menú de navegación agrupado por categorías */}
+      <nav className="menu">
+        {categorias.map((c) => (
+          <MenuCategoria key={c.titulo} titulo={c.titulo} clave={c.clave} links={c.links} />
+        ))}
+      </nav>
 
+      <main className="pantalla"
+        style={grupo ? { '--grupo': `var(--grupo-${grupo.clave})` } : undefined}>
+        {grupo && (
+          <div className="pantalla__miga no-imprimir">
+            {grupo.titulo}
+            {pagina.label !== grupo.titulo && <> <span aria-hidden="true">›</span> {pagina.label}</>}
+          </div>
+        )}
         {/* Aquí se muestra la pantalla según la ruta */}
         <Contenido />
-      </div>
-    </BrowserRouter>
+      </main>
+    </div>
   )
 }
 
