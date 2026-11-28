@@ -4,7 +4,7 @@ Se reescribe entero en cada cierre de sesión. El detalle y el porqué de cada
 punto están en `MEJORAS_FUTURAS.md` (por número) y `DECISIONES_DISENO.md`.
 Uso de la app: `MANUAL.md`.
 
-## Cómo está (29-10-2026)
+## Cómo está (28-11-2026)
 
 - La app está en uso diario con el lanzador (`Fabrica V2.bat`, puerto 8010).
   Un cambio de código no se ve ahí hasta cerrar y volver a abrir el lanzador
@@ -16,12 +16,13 @@ Uso de la app: `MANUAL.md`.
   sugerido) o *Correcta*, sin editar la compra ni tocar costos. Al cargar
   una compra nueva fuera de rango aparece un aviso y se pide confirmar.
   Revisión en la tabla nueva `Revision_Precio_Compra` (migración 034).
-- **Antes de volver a abrir el lanzador:** aplicar
-  `backend/migraciones/034_revision_precio_compra.sql` a `fabrica_V2` (y a
-  `fabrica_V2_demo`), con respaldo previo. La 033 ya está aplicada en las
-  dos. Sin la 034, en Compras fallan el precio sugerido y el aviso, y
-  también la simulación y la comparación de proveedores. El :8000 con
-  `--reload` ya corre el código nuevo contra la real sin migrar.
+- Migraciones 033 y 034 aplicadas en `fabrica_V2` y `fabrica_V2_demo`
+  (28-11, respaldo previo en `D:\Backups_BD_Fabrica`). Todo commiteado en
+  local, sin push.
+- Después de 5.2 se arreglaron dos bugs vistos en uso: Repetir venta pisaba
+  el cliente ya elegido, y la tabla de varias compras no sugería cantidad y
+  precio (faltaba la 034, y no tenía el respaldo de "última compra de la
+  materia" del formulario simple).
 - Respaldo: `backend/scripts/respaldar.bat`. Pruebas que escriben: siempre en
   la copia `fabrica_V2_pruebas`, nunca en la real. Para probar la pantalla
   contra la copia: `.claude/launch.json` tiene `backend-pruebas` (:8030) y
