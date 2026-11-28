@@ -226,17 +226,29 @@ function PaginaCompras() {
   }, [loteMateria])
 
   // Mismo prefill de última compra (mejora 10.3) para la línea de la tabla.
+  // Igual que el formulario simple: si nunca se le compró a ese proveedor,
+  // cae a la última compra de la materia con cualquiera (el histórico migrado
+  // no tiene proveedor). `vigente` descarta la respuesta de una materia que
+  // ya se cambió por otra.
   useEffect(() => {
     if (loteMateria === '' || loteIdProveedor === '') { setLoteSugerencia(null); return }
+    let vigente = true
+    const aplicar = (cantidad, precio, origen) => {
+      if (!vigente) return
+      if (loteEditadoRef.current) { setLoteSugerencia({ cantidad, precio, origen }); return }
+      setLoteCantidad(String(cantidad))
+      setLotePrecioTotal(String(precio))
+      setLoteSugerencia(null)
+    }
     apiGet(`/ultima-compra/${loteMateria}/${loteIdProveedor}`)
       .then((r) => {
-        if (!r.hay) return
-        if (loteEditadoRef.current) { setLoteSugerencia({ cantidad: r.cantidad, precio: r.precio_total }); return }
-        setLoteCantidad(String(r.cantidad))
-        setLotePrecioTotal(String(r.precio_total))
-        setLoteSugerencia(null)
+        if (r.hay) return aplicar(r.cantidad, r.precio_total, 'Última compra a este proveedor')
+        return apiGet(`/ultimo-precio-materia/${loteMateria}`).then((u) => {
+          if (u.precio_unitario != null) aplicar(u.cantidad, u.precio_total, `Última compra (${u.fecha})`)
+        })
       })
       .catch(console.error)
+    return () => { vigente = false }
   }, [loteMateria, loteIdProveedor])
 
   function agregarLineaLote() {
@@ -707,9 +719,10 @@ function PaginaCompras() {
               Precio total (Bs):{' '}
               <InputCalculo value={lotePrecioTotal} onChange={(v) => { loteEditadoRef.current = true; setLotePrecioTotal(v) }} placeholder="Precio total" />
             </label>
+            <AvisoPrecio rango={rangoDe(loteMateria)} unitario={loteUnitarioCalculado} unidad={unidadLoteMateria} />
             {loteSugerencia && (
               <span style={{ marginLeft: '0.4rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
-                Última compra a este proveedor: {fmtNumero(loteSugerencia.cantidad)} por {fmtBs(loteSugerencia.precio)}{' '}
+                {loteSugerencia.origen}: {fmtNumero(loteSugerencia.cantidad)} por {fmtBs(loteSugerencia.precio)}{' '}
                 <button onClick={() => {
                   setLoteCantidad(String(loteSugerencia.cantidad)); setLotePrecioTotal(String(loteSugerencia.precio))
                   setLoteSugerencia(null); loteEditadoRef.current = false
@@ -892,7 +905,13 @@ function PaginaCompras() {
                     <td style={{ textAlign: 'right' }}>{fmtNumero(l.factor)}</td>
                     <td style={{ textAlign: 'right' }}>{fmtNumero(l.proporcion * 100, 1)}%</td>
                     <td style={{ textAlign: 'right' }}>{fmtMoneda(l.precioAsignado)}</td>
-                    <td style={{ textAlign: 'right' }}>{fmtMoneda(l.precioUnitario)}</td>
+                    <td style={{ textAlign: 'right' }}
+                      title={textoFueraDeRango(rangoDe(l.id_materia_prima), l.precioUnitario, unidadDe(l.id_materia_prima))}>
+                      {fmtMoneda(l.precioUnitario)}
+                      {divPrecioTotal !== '' && fueraDeRango(rangoDe(l.id_materia_prima), l.precioUnitario) && (
+                        <span style={{ color: 'var(--aviso)' }}> ⚠</span>
+                      )}
+                    </td>
                     <td><button onClick={() => quitarLineaDividida(i)}>quitar</button></td>
                   </tr>
                 ))}
@@ -1016,6 +1035,9 @@ function PaginaCompras() {
           ))}
         </tbody>
       </table>
+
+      {/* Compras con precio sospechoso (mejora 5.2) */}
+      <PreciosSospechosos />
     </div>
   )
 }

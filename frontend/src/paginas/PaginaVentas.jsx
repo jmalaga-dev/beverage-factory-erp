@@ -218,10 +218,17 @@ function PaginaVentas() {
         }
         if (r.faltante > 0.0001) faltantes.push(`${g.nombre}: faltan ${fmtNumero(r.faltante)}`)
       }
-      setIdCliente(String(v.id_cliente))
+      // Un cliente ya elegido se respeta: el caso típico es otro cliente que
+      // pide lo mismo, y pisarlo registraba la venta a nombre del primero.
+      // El taxi va con el cliente, así que solo se copia si también se copia él.
+      const conservaCliente = idCliente !== '' && idCliente !== String(v.id_cliente)
+      if (!conservaCliente) {
+        setIdCliente(String(v.id_cliente))
+        setTaxi(v.taxi ? String(v.taxi) : '')
+      }
       setLineas(nuevas)
-      setTaxi(v.taxi ? String(v.taxi) : '')
       setMensaje(`Venta ${idVenta} cargada para editar — todavía NO está registrada.`
+        + (conservaCliente ? ' Se mantuvo el cliente que ya habías elegido.' : '')
         + (faltantes.length ? ` Sin stock suficiente → ${faltantes.join('; ')}` : ''))
       window.scrollTo({ top: 0, behavior: 'smooth' })
     } catch (e) {
