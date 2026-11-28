@@ -4,19 +4,29 @@ Se reescribe entero en cada cierre de sesión. El detalle y el porqué de cada
 punto están en `MEJORAS_FUTURAS.md` (por número) y `DECISIONES_DISENO.md`.
 Uso de la app: `MANUAL.md`.
 
-## Cómo está (28-10-2026)
+## Cómo está (29-10-2026)
 
 - La app está en uso diario con el lanzador (`Fabrica V2.bat`, puerto 8010).
   Un cambio de código no se ve ahí hasta cerrar y volver a abrir el lanzador
   (se recompila solo).
-- Última sesión: rediseño visual (6.9). Logo en el encabezado, un color por
-  grupo del menú que tiñe cada pantalla, tablas con filas alternadas y
-  números a la derecha, formularios en tarjetas con el botón de guardar
-  destacado. Los colores viven en tokens de `frontend/src/index.css` (claro y
-  oscuro); los estilos, en `frontend/src/App.css`.
+- Última sesión: precios sospechosos en compras (5.2). Al final de Compras
+  hay una sección con las compras cuyo precio unitario está 3 veces o más
+  lejos de la mediana de esa materia (±12 meses), o en 0. Cada una se marca
+  *Dudosa* (sale de la simulación, la comparación de proveedores y el precio
+  sugerido) o *Correcta*, sin editar la compra ni tocar costos. Al cargar
+  una compra nueva fuera de rango aparece un aviso y se pide confirmar.
+  Revisión en la tabla nueva `Revision_Precio_Compra` (migración 034).
+- **Antes de volver a abrir el lanzador:** aplicar
+  `backend/migraciones/034_revision_precio_compra.sql` a `fabrica_V2` (y a
+  `fabrica_V2_demo`), con respaldo previo. La 033 ya está aplicada en las
+  dos. Sin la 034, en Compras fallan el precio sugerido y el aviso, y
+  también la simulación y la comparación de proveedores. El :8000 con
+  `--reload` ya corre el código nuevo contra la real sin migrar.
 - Respaldo: `backend/scripts/respaldar.bat`. Pruebas que escriben: siempre en
-  la copia `fabrica_V2_pruebas`, nunca en la real. Para mirar el diseño sin
-  tocar la real sirve la base `fabrica_V2_demo` (datos ficticios).
+  la copia `fabrica_V2_pruebas`, nunca en la real. Para probar la pantalla
+  contra la copia: `.claude/launch.json` tiene `backend-pruebas` (:8030) y
+  `frontend-pruebas` (:5183). Para mirar el diseño sin tocar la real sirve la
+  base `fabrica_V2_demo` (datos ficticios).
 
 ## Pendientes, en fichas
 
@@ -24,8 +34,6 @@ Cada ficha es una sesión propia. Prioridad: **A** alta, **M** media, **B** baja
 
 | # | Ficha | Prioridad | Modelo | Qué implica |
 |---|---|---|---|---|
-| 2C | Pagos a trabajadores por prioridad de cuentas | M | Opus | Cambio de modelo: `Pago_Trabajador` enlaza un solo movimiento. |
-| 5.2 | Detectar precios sospechosos en compras | M | Opus | Errores de carga heredados del Excel; afectan costos y simulación. |
 | 6.16 | Pago parcial externo en el gasto individual | B | Sonnet | Mismo campo que la tabla, dos registros. |
 | 6.17 | Cambiar la fecha de una producción/cierre desde la app | B | Opus | Validar mes, prorrateo y fotos de balance. |
 | 4.9 | Depreciación de activos fijos | B | Opus | Hoy los activos quedan a valor pleno. |

@@ -47,6 +47,7 @@ from app.models import (
     Trabajador,
     Detalle_Prod_Trabajador,
 )
+from app.servicios.precios_sospechosos import excluir_dudosas
 
 CERO = Decimal(0)
 
@@ -103,10 +104,11 @@ def _resumen(pares):
 
 
 def _historico_mp(sesion, id_mp, desde, hasta):
-    """(cantidad, importe) de cada compra de una materia prima."""
-    q = sesion.query(Compra.Cantidad_Compra, Compra.Precio_Compra).filter(
+    """(cantidad, importe) de cada compra de una materia prima. Sin las
+    marcadas DUDOSA (mejora 5.2): un error de carga no es un precio posible."""
+    q = excluir_dudosas(sesion.query(Compra.Cantidad_Compra, Compra.Precio_Compra).filter(
         Compra.Id_Materia_Prima == id_mp
-    )
+    ))
     if desde is not None:
         q = q.filter(Compra.Fecha_Compra >= desde, Compra.Fecha_Compra <= hasta)
     return q.all()

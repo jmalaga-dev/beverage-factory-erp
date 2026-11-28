@@ -368,6 +368,8 @@ estimadas y restantes). Dos decisiones:
   partir el pago entre cuentas rompería ese enlace y el cálculo del balance —
   requiere un cambio de modelo (varios movimientos de pago por registro) que se
   pospuso. Los aportes externos siguen cargándose con `INGRESO_EXTERNO` (7.5).
+  *(Después: compras lo resolvió partiendo el lote —abajo— y pagos con una
+  tabla puente, 3.17.)*
 
 **Ampliación — de "una línea, una cuenta" a "drenar y partir" (mejora
 10.32).** El reparto original asignaba cada línea completa a una cuenta y,
@@ -387,6 +389,75 @@ proporción que el precio (mismo criterio de "última línea absorbe el
 redondeo" que la compra dividida por pliego, 3.11) — el precio unitario
 resultante es idéntico en ambos lotes, así que costeo/stock/FIFO no se
 enteran, y lo único distinto es una fila más en el historial de compras.
+
+### 3.17 Pago a trabajadores por prioridad de cuentas (mejora 2C de pagos, 28-10-2026)
+- **Tabla puente, no columna.** `Pago_Trabajador.Id_Movimiento` se reemplazó
+  por `Pago_Trabajador_Movimiento` (migración 033): una fila por SALIDA del
+  pago, con `Id_Movimiento` como llave (un movimiento pertenece a lo sumo a un
+  pago). La columna vieja se borró en la misma migración, en vez de convivir
+  con la tabla: dos lugares para el mismo dato terminan desincronizándose.
+- **Por qué importaba el enlace.** Nadie lo usa para montos (el balance suma
+  `Monto_Real_Pago`); lo usan el balance, el historial de gastos, Power BI y el
+  script de grupos para *excluir* las salidas de pago de los gastos, porque
+  "gasto" se define por descarte. Una SALIDA de pago sin enlace se contaría
+  dos veces: como pago y como gasto.
+- **No se partió el pago como el lote de una compra.** Dos `Pago_Trabajador`
+  no sirven: las jornadas apuntan a un solo pago y el monto sugerido quedaría
+  repetido. Tampoco se agregó `Movimiento.Id_Pago_Trabajador`: ensancharía
+  Movimiento con una columna de un solo tipo de salida, al revés de Compra y
+  Gasto_Extra_Mes (el registro dueño apunta a su movimiento).
+- **Reparto igual que compras y gastos.** El pago es una "línea" sola para
+  `asignar_cuentas_por_linea`, con el orden `PRIORIDAD_CUENTAS["FABRICA"]`:
+  se drena Fábrica y el resto sale de Casa. Las dos SALIDA llevan la misma
+  descripción (partir es mecánica de pago, no dos pagos).
+- **Elegir una cuenta a mano sigue existiendo** (`id_cuenta` en `POST /pagos`),
+  para pagar desde una cuenta que no es billetera (un banco). Sin `id_cuenta`,
+  reparte. Es el mismo criterio que `reparto=False` en ventas.
+- **Verificado** restaurando la base en la copia: balance actual, fotos de 7,
+  30 y "todos los" días, resumen semanal, exclusiones e historial de gastos
+  dan idénticos con el código viejo antes de la 033 y con el nuevo después.
+
+### 3.18 Compras con precio sospechoso: marcar, no editar (mejora 5.2, 29-10-2026)
+- **Criterio.** Precio unitario = precio ÷ cantidad. Referencia = **mediana**
+  de las demás compras de esa materia en **±12 meses** alrededor de la fecha
+  (con al menos 3; si no, la mediana de todo su historial; si tampoco hay 3,
+  no se juzga). Sospechosa si cuesta **3 veces** más o menos que la mediana
+  (factor ajustable en la pantalla, defecto en `config.py`), o si el precio
+  es 0.
+- **Mediana y no media ± desviaciones.** La mayoría de las materias tiene
+  pocas compras; con 3 a 6, un solo error de mil veces infla la media y la
+  desviación y termina escondiéndose a sí mismo. La mediana no se mueve.
+- **"Veces" y no Bs.** Los precios van de centavos a cientos según la
+  materia: una diferencia fija en Bs no sirve para todas. El cociente se mide
+  simétrico (3× más caro pesa igual que 3× más barato).
+- **Ventana simétrica.** Antes y después de la compra, para que la inflación
+  de varios años no marque como "barata" toda compra vieja.
+- **Factor 3 por defecto.** Con los datos reales, en 3 casi todo lo que sale
+  son errores evidentes (cantidad en otra unidad, precio con un dígito de
+  menos, precio 0); en 2,5 ya entran precios que pueden ser reales, y en 2
+  sale demasiado ruido.
+- **La compra no se edita: se le anota una revisión.** Todas las compras
+  sospechosas que hay son del histórico y su lote ya se consumió: el precio
+  está dentro del costo de producciones cerradas y de fotos de balance.
+  Corregirlo hacia atrás obligaría a recalcular la cadena (3.3) y rompería la
+  inmutabilidad. Se descartó "editar y recalcular", y también guardar un
+  "precio corregido" (para el histórico migrado sería adivinar). La revisión
+  vive en una tabla aparte, `Revision_Precio_Compra` (migración 034), porque
+  es una opinión sobre la compra y no parte de ella:
+  - **DUDOSA**: sale de las estadísticas de precio (simulación 1.5,
+    comparación de proveedores, precio sugerido al comprar y la mediana del
+    propio detector, para que un error no haga parecer normal a otro). Un
+    único filtro, `excluir_dudosas`, define qué es "fuera de las
+    estadísticas".
+  - **CORRECTA**: se miró y es real; sigue contando y deja de figurar como
+    pendiente.
+  - Ninguna toca stock, dinero ni costos (FIFO, valoración y balance siguen
+    con el precio real del lote). Quitar una revisión sí es un DELETE: es una
+    anotación, no un hecho del negocio.
+- **Aviso al registrar, sin bloquear.** Compras pide `/rango-precio-materia`
+  (mismo criterio y mismo factor) y, si el precio de una línea queda fuera,
+  lo avisa al lado del campo y pide confirmar antes de registrar. No
+  bloquea, porque un precio puede subir de verdad.
 
 ### 3.15 Reparto 70/30 de la venta con recuperación de inversión (mejora 2.C)
 - **El saldo por producto se calcula al vuelo, no en una columna.** `saldo =

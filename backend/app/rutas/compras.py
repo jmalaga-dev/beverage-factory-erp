@@ -14,6 +14,7 @@ from app.models import Compra, Materia_Prima, Proveedor
 from app.servicios.compras import registrar_compra, recibir_compra
 from app.servicios.compra_dividida import registrar_compra_dividida
 from app.servicios.compras_lote import previsualizar_compras_lote, registrar_compras_lote
+from app.servicios.precios_sospechosos import excluir_dudosas
 from app.decimales import CantidadEntrada, DineroEntrada
 
 router = APIRouter(tags=["compras"])
@@ -261,8 +262,9 @@ def ultima_compra(id_materia_prima: int, id_proveedor: int, sesion: Session = De
     """Cantidad y precio total de la ULTIMA compra de esa materia prima a ese
     proveedor, para predeterminar el formulario de compra (mejora 10.3). Si no
     hay ninguna compra previa de ese par, devuelve hay=False."""
+    # Sin las DUDOSA (5.2): sugerir un precio mal cargado lo repetiria.
     c = (
-        sesion.query(Compra)
+        excluir_dudosas(sesion.query(Compra))
         .filter(
             Compra.Id_Materia_Prima == id_materia_prima,
             Compra.Id_Proveedor == id_proveedor,
@@ -285,8 +287,9 @@ def comparacion_precios_proveedor(sesion: Session = Depends(get_sesion)):
     """Precio unitario (precio/cantidad) de cada materia prima por proveedor,
     a partir del historial de compras: minimo, promedio, maximo y ultimo.
     Sirve para decidir a que proveedor conviene comprar (mejora 5.1)."""
+    # Sin las DUDOSA (5.2): un error de carga no es un precio del proveedor.
     compras = (
-        sesion.query(Compra)
+        excluir_dudosas(sesion.query(Compra))
         .filter(Compra.Id_Proveedor.isnot(None))
         .order_by(Compra.Fecha_Compra, Compra.Id_Compra)
         .all()
@@ -377,7 +380,7 @@ def ultimo_precio_materia(id_materia_prima: int, sesion: Session = Depends(get_s
     campo vacio en vez de sugerir un cero que se registraria sin querer.
     """
     ultima = (
-        sesion.query(Compra)
+        excluir_dudosas(sesion.query(Compra))
         .filter(Compra.Id_Materia_Prima == id_materia_prima, Compra.Cantidad_Compra > 0)
         .order_by(Compra.Fecha_Compra.desc(), Compra.Id_Compra.desc())
         .first()

@@ -283,11 +283,14 @@ verlo también por mes (Power BI, 8.1).
   eso ya no es exacto: **compras y gastos SÍ se reparten por prioridad**
   (`servicios/compras_lote.py` y `gastos_lote.py`, con `compras-lote` y su
   `preview`, drenando Fábrica→Casa). Lo que sigue pendiente es:
-  - **Pagos a trabajadores por prioridad** (`servicios/pagos.py` no usa
-    `PRIORIDAD_CUENTAS`). Acá sí aplica la limitación original: `Pago_Trabajador`
-    enlaza **un solo** `Id_Movimiento`, así que partir el pago entre cuentas
-    rompe ese enlace y el cálculo del balance — requiere cambio de modelo, no
-    es trabajo de pantalla.
+  - ✅ **Pagos a trabajadores por prioridad (28-10-2026).** El enlace único
+    `Pago_Trabajador.Id_Movimiento` pasó a la tabla puente
+    `Pago_Trabajador_Movimiento` (migración 033), así un pago puede tener una
+    SALIDA por cuenta. `servicios/pagos.py` drena Fábrica→Casa con el mismo
+    núcleo que compras y gastos (`POST /pagos/preview` para la vista previa);
+    elegir una cuenta a mano queda como alternativa. Lectores actualizados:
+    balance (foto y resumen), `ids_movimientos_no_gasto`, el script de grupos
+    y el README de Power BI. Ver DECISIONES_DISENO 3.17.
   - Los **aportes externos** integrados al reparto (hoy se cargan con
     `INGRESO_EXTERNO` y el gasto sale de esa cuenta).
 - **2C — Reparto 70/30 de ventas (en progreso, por tajadas):**
@@ -967,27 +970,42 @@ efectivo y sube la deuda, pero como el stock aún no llegó, el balance no lo
 cuenta como activo hasta recibirlo (no se modela "anticipo a proveedores").
 Para pedidos de pocos días es despreciable.
 
-### 5.2 Detección y corrección de precios sospechosos en compras (pendiente)
+### 5.2 Detección y corrección de precios sospechosos en compras
 Salió al construir la simulación (1.5): hay materias primas cuyo precio
 unitario mínimo histórico es varias veces más barato que cualquier compra
-reciente (en un caso, 17x). Parte será inflación real de 5 años, pero parte
-son probablemente **errores de carga** arrastrados desde el Excel (una
-cantidad o un precio mal tipeado en su momento).
+reciente. Parte es inflación real, pero parte son **errores de carga**
+arrastrados desde el Excel (una cantidad o un precio mal tipeado en su
+momento).
 
-Hoy la simulación los deja ver —ampliando la ventana aparecen como un mínimo
-muy por debajo del resto— pero **no hay forma de corregirlos**: `Compra` no
-tiene `PATCH`, a diferencia de las jornadas (3.4). Faltaría:
-- Un reporte de outliers: por materia prima, las compras cuyo precio unitario
-  se aleja mucho de la mediana de su año (ej. más de 3 desviaciones, o un
-  factor configurable).
-- Decidir **si una compra vieja se puede editar**, que no es obvio: su lote ya
-  alimentó producciones cuyo costo se calculó con ese precio, y corregirlo
-  hacia atrás cambiaría costos ya cerrados. Probablemente la respuesta sea
-  marcar la compra como "dato dudoso" y excluirla de las estadísticas, sin
-  tocar el histórico (mismo principio de inmutabilidad del resto del sistema).
+**Estado: implementado (29-10-2026).** Criterio y porqué en
+`DECISIONES_DISENO.md` 3.18. En resumen:
+- **Detector** (`servicios/precios_sospechosos.py`, `GET
+  /compras-sospechosas?factor=&todas=`): una compra es sospechosa si su
+  precio unitario está 3 veces (ajustable) por encima o por debajo de la
+  mediana de las demás compras de esa materia en ±12 meses, o si su precio es
+  0. Con los datos reales salió un puñado de casos, todos del histórico
+  migrado y ya consumidos: una cantidad cargada en otra unidad, precios con un
+  dígito de menos y compras con precio 0.
+- **Corrección sin tocar el histórico**: la compra no se edita. Se marca
+  *Dudosa* (sale de las estadísticas de precio: simulación, comparación de
+  proveedores, precio sugerido) o *Correcta* (es real). Tabla
+  `Revision_Precio_Compra` (migración 034), `PATCH
+  /compras/{id}/revision-precio`. Stock, dinero y costos no cambian.
+- **Pantalla**: sección plegable *Compras con precio sospechoso* al final de
+  Compras, con el contexto de cada caso (mediana, contra cuántas compras,
+  lote consumido o no, si viene del Excel) y una nota libre.
+- **Aviso al registrar** (`GET /rango-precio-materia/{id}?fecha=`): en los
+  tres formularios de Compras, una línea fuera de rango se marca al lado del
+  precio y pide confirmación antes de registrar. No bloquea.
 
-No es urgente: la ventana de 12 meses de la simulación ya evita que estos
-precios contaminen la decisión del día a día.
+Pendiente menor, para después si hace falta:
+- **5.2a Corregir una compra recién cargada, todavía intacta.** Para un error
+  de hoy (lote sin consumir), editar sí sería seguro, pero el precio está
+  atado a su `Movimiento` (y a veces a una deuda o a un lote partido en dos):
+  haría falta un movimiento inverso, como en las anulaciones (10a/10.29). Por
+  ahora el aviso al registrar evita la mayoría de estos casos.
+- **5.2b Avisar en el ingreso de producción** cuando un lote marcado DUDOSA
+  todavía tiene stock. Hoy no pasa (todas las sospechosas están consumidas).
 
 ---
 

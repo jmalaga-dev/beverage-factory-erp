@@ -4,6 +4,8 @@ import SelectorBuscable from '../componentes/SelectorBuscable'
 import TablaFiltrable from '../componentes/TablaFiltrable'
 import InputCalculo from '../componentes/InputCalculo'
 import { useFechaGlobal } from '../componentes/FechaGlobal'
+import AvisoPrecio, { useRangosPrecio, fueraDeRango, textoFueraDeRango } from '../componentes/AvisoPrecio'
+import PreciosSospechosos from '../componentes/PreciosSospechosos'
 import { fmtBs, fmtMoneda, fmtNumero } from '../formato'
 import { evaluar } from '../calculo'
 import { textoTramos, estaPartida, esCreditoTotal } from '../tramos'
@@ -181,6 +183,32 @@ function PaginaCompras() {
     return p / c
   })()
 
+  // Rango normal de precio de cada materia en pantalla (mejora 5.2), para
+  // avisar de un precio mal tipeado ANTES de registrarlo. Una sola caché
+  // para las tres secciones.
+  const rangoDe = useRangosPrecio(
+    [idMateria, loteMateria, ...loteLineas.map((l) => l.id_materia_prima),
+      ...divLineas.map((l) => l.id_materia_prima)],
+    fechaParaEnviar,
+  )
+  // Precio unitario de la línea de la tabla que se está armando.
+  const loteUnitarioCalculado = (() => {
+    const c = evaluar(loteCantidad)
+    const p = evaluar(lotePrecioTotal)
+    if (!c || c <= 0 || Number.isNaN(c) || Number.isNaN(p) || lotePrecioTotal === '') return null
+    return p / c
+  })()
+
+  // No bloquea: pregunta. Devuelve true si se puede seguir. `avisos` son
+  // los textos de las líneas fuera de rango (vacío = nada que preguntar).
+  function confirmarPrecios(avisos) {
+    if (avisos.length === 0) return true
+    return window.confirm(
+      'Precio fuera de lo normal:\n\n' + avisos.map((a) => `• ${a}`).join('\n') +
+      '\n\n¿Registrar igual? (Cancelar para revisar cantidad y precio)'
+    )
+  }
+
   // Cuando cambia la materia elegida para agregar una línea a la tabla,
   // traer sus proveedores activos (mismo patron que el formulario simple)
   useEffect(() => {
@@ -306,6 +334,13 @@ function PaginaCompras() {
   function registrarComprasLote() {
     if (loteLineas.length === 0) { setLoteMensaje('Agrega al menos una línea'); return }
     if (lotePreviewError) { setLoteMensaje(lotePreviewError); return }
+    const avisos = loteLineas
+      .map((l) => {
+        const t = textoFueraDeRango(rangoDe(l.id_materia_prima), l.precioTotal / l.cantidad, unidadDe(l.id_materia_prima))
+        return t && `${l.nombreMateria}: ${t}`
+      })
+      .filter(Boolean)
+    if (!confirmarPrecios(avisos)) return
     apiPost('/compras-lote', {
       lineas: loteLineas.map(lineaLoteParaApi),
       fecha: fechaParaEnviar,
@@ -397,6 +432,13 @@ function PaginaCompras() {
     if (cuenta && divPagoAhora > cuenta.saldo) {
       setDivMensaje(`Saldo insuficiente: la cuenta tiene ${fmtBs(cuenta.saldo)} y el pago es de ${fmtBs(divPagoAhora)}`); return
     }
+    const avisosDiv = divPreview
+      .map((l) => {
+        const t = textoFueraDeRango(rangoDe(l.id_materia_prima), l.precioUnitario, unidadDe(l.id_materia_prima))
+        return t && `${nombreMateriaDiv(l.id_materia_prima)}: ${t}`
+      })
+      .filter(Boolean)
+    if (!confirmarPrecios(avisosDiv)) return
 
     apiPost('/compras-divididas', {
       id_cuenta: parseInt(divIdCuenta),
@@ -453,6 +495,9 @@ function PaginaCompras() {
       setMensaje(`Saldo insuficiente: la cuenta tiene ${fmtBs(cuenta.saldo)} y el pago es de ${fmtBs(pagoAhora)}`)
       return
     }
+
+    const aviso = textoFueraDeRango(rangoDe(idMateria), precioTotalNum / cantidadNum, unidadMateria)
+    if (!confirmarPrecios(aviso ? [aviso] : [])) return
 
     apiPost('/compras', {
       id_materia_prima: parseInt(idMateria),
@@ -556,6 +601,9 @@ function PaginaCompras() {
             <span style={{ marginLeft: '0.4rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
               = {fmtBs(precioUnitarioCalculado)} por {unidadMateria || 'unidad'}{' '}
             </span>
+          )}
+          {cantidadNum > 0 && precioTotal !== '' && (
+            <AvisoPrecio rango={rangoDe(idMateria)} unitario={precioTotalNum / cantidadNum} unidad={unidadMateria} />
           )}
           {origenSugerencia && !sugerencia && (
             <span style={{ marginLeft: '0.4rem', color: 'var(--apagado)', fontSize: '0.85em' }}>
@@ -742,7 +790,14 @@ function PaginaCompras() {
                     <td style={{ fontSize: '0.8em', color: 'var(--aviso)' }}>
                       {l.pendiente && <div>pedido pendiente</div>}
                       {l.montoPagado !== null && <div>a crédito</div>}
-                      {!l.pendiente && l.montoPagado === null && <span style={{ color: 'var(--apagado)' }}>—</span>}
+                      {fueraDeRango(rangoDe(l.id_materia_prima), l.precioTotal / l.cantidad) && (
+                        <div title={textoFueraDeRango(rangoDe(l.id_materia_prima), l.precioTotal / l.cantidad, unidadDe(l.id_materia_prima))}>
+                          ⚠ precio fuera de rango
+                        </div>
+                      )}
+                      {!l.pendiente && l.montoPagado === null && !fueraDeRango(rangoDe(l.id_materia_prima), l.precioTotal / l.cantidad) && (
+                        <span style={{ color: 'var(--apagado)' }}>—</span>
+                      )}
                     </td>
                     <td><button onClick={() => quitarLineaLote(i)}>quitar</button></td>
                   </tr>

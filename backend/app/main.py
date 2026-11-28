@@ -28,6 +28,7 @@ from app.rutas import (
     inventario,
     jornadas,
     pagos,
+    precios_sospechosos,
     produccion,
     prorrateo,
     proveedores,
@@ -172,6 +173,7 @@ app.include_router(devoluciones.router)
 app.include_router(cierre.router)
 app.include_router(saldo_producto.router)
 app.include_router(simulacion.router)
+app.include_router(precios_sospechosos.router)
 
 
 # Ultima ruta a proposito: FastAPI resuelve en orden de registro, asi que

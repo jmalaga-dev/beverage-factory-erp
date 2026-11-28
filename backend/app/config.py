@@ -50,3 +50,14 @@ CATEGORIAS_TIPO_BIEN = ["INMUEBLE", "EQUIPO", "OTRO"]
 # entre unidades de intermedios (se produce y se consume en la misma).
 # Agregar una unidad aca requiere ampliar el CHECK de la migracion 023.
 UNIDADES_PRODUCTO_INTERMEDIO = ["LITRO", "UNIDAD", "KG"]
+
+# Deteccion de compras con precio sospechoso (mejora 5.2). Una compra es
+# sospechosa si su precio unitario es FACTOR veces mayor o menor que la
+# mediana de las demas compras de esa materia en +-VENTANA meses alrededor de
+# su fecha (con al menos MIN_VECINAS compras; si no las hay, se usa la
+# mediana de todo su historial). Mediana y no desviacion estandar: con pocas
+# compras, un solo error enorme infla la desviacion y se esconde a si mismo.
+# El factor es solo el valor por defecto: la pantalla deja cambiarlo.
+FACTOR_PRECIO_SOSPECHOSO = 3
+VENTANA_PRECIO_SOSPECHOSO_MESES = 12
+MIN_VECINAS_PRECIO_SOSPECHOSO = 3

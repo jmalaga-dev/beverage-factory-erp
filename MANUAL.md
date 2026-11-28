@@ -15,7 +15,7 @@ una semana normal y cómo resolver las dudas y los errores más comunes.
 | **Lote** | Cada compra de materia prima y cada producción es un lote con su propio stock y costo. Todo lo que se consume o vende sale de un lote concreto. |
 | **FIFO** | "Primero en entrar, primero en salir". Los botones *FIFO* eligen solos los lotes más antiguos con stock, así no hay que buscarlos a mano. |
 | **Cuentas** | De dónde sale o adónde entra el dinero. Hay billeteras con **rol** Fábrica, Casa u Otra (banco, etc.). |
-| **Reparto por prioridad** | En las tablas de varias compras o varios gastos no se elige la cuenta a mano: se gasta primero una billetera hasta agotarla y después la otra (compras y gastos de fábrica: Fábrica → Casa; gastos familiares: Casa → Fábrica). Una línea que cruza el límite se paga entre las dos. |
+| **Reparto por prioridad** | En las tablas de varias compras o varios gastos, y en el pago a trabajadores, no se elige la cuenta a mano: se gasta primero una billetera hasta agotarla y después la otra (compras, pagos y gastos de fábrica: Fábrica → Casa; gastos familiares: Casa → Fábrica). Una línea (o un pago) que cruza el límite se paga entre las dos. |
 | **Reparto 70/30 de la venta** | El ingreso de una venta va 100 % a Fábrica hasta recuperar la inversión del producto; después se reparte 70 % Fábrica / 30 % Casa. |
 | **Fecha para nuevos registros** | La caja de fecha arriba de todo. Vacía = hoy. Si pones otra fecha, **todo** lo que registres después se guarda con esa fecha. |
 | **Deshabilitar en vez de borrar** | Lo que ya tiene historial (una materia prima con compras, un cliente con ventas) no se borra: se deshabilita y desaparece de los desplegables. |
@@ -93,6 +93,18 @@ guardar es el único lleno de color.
   - Al elegir materia y proveedor se **sugiere** la cantidad y el precio de la
     última compra. Si ya escribiste cantidad o precio, la sugerencia **no los
     reemplaza**: aparece al lado con un botón *usar*.
+  - **Aviso de precio fuera de rango**: si el precio por unidad queda 3 veces
+    más caro o más barato que lo normal para esa materia (la mediana de las
+    compras del último año), aparece un aviso naranja al lado del precio, y
+    al registrar se pide confirmar. Casi siempre es una cantidad en otra
+    unidad (kg en vez de g) o un cero de más o de menos. No bloquea: si el
+    precio es real, se confirma y listo.
+  - *Compras con precio sospechoso* (al final, plegable): las compras ya
+    registradas con un precio fuera de lo normal, o en 0, con su contexto. Se
+    marcan **Dudosa** (error de carga: deja de contar en la simulación, la
+    comparación de proveedores y el precio sugerido) o **Correcta** (el
+    precio es real). Ninguna de las dos cambia el stock, el dinero ni los
+    costos ya calculados. *Quitar* deshace la marca.
 - **Jornadas**: horas por trabajador y día (una por una o en tabla, como pase
   de lista). Horas y trabajador se pueden editar, o la jornada eliminarse,
   mientras no se hayan usado en una producción ni pagado.
@@ -138,7 +150,11 @@ guardar es el único lleno de color.
 ### Finanzas
 
 - **Pagos**: pago a trabajadores; muestra cuánto se le debe por las jornadas
-  pendientes.
+  pendientes. El pago sale primero de la Billetera Fábrica y, si no alcanza,
+  el resto de la Billetera Casa (un pago puede quedar partido entre las dos);
+  la pantalla muestra de dónde va a salir antes de pagar. La casilla *Sacar
+  todo de una cuenta elegida* permite pagar entero desde otra cuenta (p. ej.
+  el banco).
 - **Gastos**:
   - *Registrar gasto*: uno, eligiendo cuenta. Si lo pagó otra persona entero,
     marcar *Lo pagó otra persona* y poner **su nombre**.
@@ -195,7 +211,8 @@ Devoluciones → *Stock de producto terminado por lote*; los selectores de
 producción y venta también muestran el stock de cada lote.
 
 **…para pagar a un trabajador?** Pagos → elegir trabajador (muestra lo que se
-le debe) → monto y cuenta → PAGAR.
+le debe) → monto → revisar de qué billetera(s) sale → PAGAR. Para sacarlo de
+otra cuenta, marcar *Sacar todo de una cuenta elegida* y elegirla.
 
 ---
 
@@ -210,6 +227,7 @@ le debe) → monto y cuenta → PAGAR.
 | Venta mal cargada | Devoluciones → devolver la venta (total o parcial) y registrar la correcta. |
 | Ingreso externo duplicado | Transferencias → *Anular*. |
 | Pago de gasto del mes equivocado | Cierre de mes → *Anular pago* (antes de prorratear). |
+| Compra con precio o cantidad mal tipeados, ya registrada | Compras → *Compras con precio sospechoso* → **Dudosa**, con una nota. La compra no se edita (su lote ya puede estar en costos cerrados): solo deja de contar en las estadísticas de precio. |
 | Materia prima duplicada | Avisar para unificarla (se pasan las compras a una y se deshabilita la otra). Desde ahora la app no deja crear nombres repetidos. |
 | Producción o cierre con fecha equivocada | **No hay botón en la app**: es una corrección en la base de datos (siempre con respaldo previo). Para evitarlo, ver §1, *La fecha global*. |
 
@@ -237,7 +255,8 @@ Esta sección es el atajo para responder preguntas sin releer el proyecto.
   `className="num-c3"`.
 - **Piezas reutilizables:** `SelectorBuscable`, `SelectorFifo`,
   `TablaFiltrable` (con `acciones`), `InputCalculo` (acepta operaciones como
-  `500*0.25`), `CantidadPaquetes`, `FechaGlobal` (contexto + localStorage).
+  `500*0.25`), `CantidadPaquetes`, `FechaGlobal` (contexto + localStorage),
+  `AvisoPrecio` (`useRangosPrecio` + aviso de precio fuera de rango, 5.2).
 - **Reglas de negocio documentadas:** `DECISIONES_DISENO.md`. Historial de
   mejoras y bugs, con su porqué: `MEJORAS_FUTURAS.md` (numeradas, p. ej. 10.34).
 - **Correr:** backend `cd backend && python -m uvicorn app.main:app --reload`

@@ -298,6 +298,18 @@ class Compra(Base):
     proveedor = relationship("Proveedor")
 
 
+class Revision_Precio_Compra(Base):
+    """Revision de una compra con precio sospechoso (migracion 034, mejora
+    5.2). DUDOSA = sale de las estadisticas de precio; CORRECTA = se miro y
+    es real. La compra en si nunca se edita. Sin fila = sin revisar."""
+    __tablename__ = "Revision_Precio_Compra"
+
+    Id_Compra = Column(Integer, ForeignKey("Compra.Id_Compra"), primary_key=True)
+    Estado_Revision = Column(String, nullable=False)
+    Nota_Revision = Column(String)
+    Fecha_Revision = Column(Date, nullable=False)
+
+
 # =========================================================
 # JORNADAS DE TRABAJO
 # =========================================================

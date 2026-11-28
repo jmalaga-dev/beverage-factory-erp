@@ -12,6 +12,18 @@
       "runtimeExecutable": "uvicorn",
       "runtimeArgs": ["app.main:app", "--reload", "--port", "8000", "--app-dir", "backend"],
       "port": 8000
+    },
+    {
+      "name": "backend-pruebas",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set DB_NAME=fabrica_V2_pruebas&& set CORS_ORIGINS=http://localhost:5183&& cd backend&& python -m uvicorn app.main:app --port 8030"],
+      "port": 8030
+    },
+    {
+      "name": "frontend-pruebas",
+      "runtimeExecutable": "cmd",
+      "runtimeArgs": ["/c", "set VITE_API_URL=http://127.0.0.1:8030&& cd frontend&& npx vite --port 5183 --strictPort"],
+      "port": 5183
     }
   ]
 }
