@@ -8,7 +8,7 @@ analisis), y descuenta el saldo. No toca inventario.
 
 from app.models import (
     Gasto_Extra, Gasto_Extra_Mes, Cuenta, Movimiento, Grupo_Movimiento,
-    Compra, Pago_Trabajador,
+    Compra, Pago_Trabajador_Movimiento,
 )
 
 
@@ -165,7 +165,7 @@ def ids_movimientos_no_gasto(sesion):
     pago de una compra, ni el pago a un trabajador, ni el pago de un servicio
     del mes, ni una salida que despues se anulo. Las tres primeras tienen su
     propia tabla y su propio vinculo (Compra.Id_Movimiento,
-    Pago_Trabajador.Id_Movimiento, Gasto_Extra_Mes.Id_Movimiento), asi que no
+    Pago_Trabajador_Movimiento, Gasto_Extra_Mes.Id_Movimiento), asi que no
     hay que adivinar por la descripcion: se descartan por el vinculo real.
 
     La misma regla la aplica balance.py para calcular los gastos de la semana.
@@ -177,7 +177,8 @@ def ids_movimientos_no_gasto(sesion):
     ids = set()
     consultas = (
         sesion.query(Compra.Id_Movimiento),
-        sesion.query(Pago_Trabajador.Id_Movimiento),
+        # Un pago puede tener varias SALIDA (una por cuenta, migracion 033).
+        sesion.query(Pago_Trabajador_Movimiento.Id_Movimiento),
         sesion.query(Gasto_Extra_Mes.Id_Movimiento),
         # Anuladas (migracion 030): la plata volvio a la cuenta, no fue un gasto.
         sesion.query(Movimiento.Id_Movimiento_Anulado).filter(

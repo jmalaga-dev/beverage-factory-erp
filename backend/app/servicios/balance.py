@@ -233,7 +233,7 @@ def resumen_desde_ultima_foto(sesion):
     el principio.
 
     Separa compras / pagos a trabajadores / servicios / gastos usando el
-    vinculo real (Compra.Id_Movimiento, Pago_Trabajador.Id_Movimiento,
+    vinculo real (Compra.Id_Movimiento, Pago_Trabajador_Movimiento,
     Gasto_Extra_Mes.Id_Movimiento) en vez de asumir que toda SALIDA es una
     compra (ese era el bug de 4.1: antes se sumaba todo como "compras_semana"
     y "gastos_semana" quedaba en cero fijo).
@@ -277,8 +277,8 @@ def resumen_desde_ultima_foto(sesion):
         nombre = trab.Nombre_Trabajador if trab else "?"
         agregar(p.Fecha_Pago_Trabajador, f"Pago a: {nombre} {float(p.Monto_Real_Pago)} Bs")
         total_pagos += float(p.Monto_Real_Pago)
-        if p.Id_Movimiento:
-            ids_movimiento_pago.add(p.Id_Movimiento)
+        # Un pago partido entre cuentas tiene varias SALIDA (2C, migracion 033).
+        ids_movimiento_pago.update(m.Id_Movimiento for m in p.movimientos)
 
     # ---- Servicios (gastos extra: luz, agua, internet, telefono, impuestos) ----
     # Cuarta forma en que sale la plata, con su propia tabla igual que las
@@ -539,7 +539,8 @@ def tomar_balance(sesion, fecha_balance=None, dias_semana=7):
             q_pagos = q_pagos.filter(Pago_Trabajador.Fecha_Pago_Trabajador <= fecha_balance)
         pagos_semana_lista = q_pagos.all()
         pagos_semana = sum(p.Monto_Real_Pago for p in pagos_semana_lista)
-        ids_movimiento_pago = {p.Id_Movimiento for p in pagos_semana_lista if p.Id_Movimiento}
+        # Un pago partido entre cuentas tiene varias SALIDA (2C, migracion 033).
+        ids_movimiento_pago = {m.Id_Movimiento for p in pagos_semana_lista for m in p.movimientos}
 
         # Servicios (gastos extra): tambien tienen su propio vinculo. El monto
         # sale de Gasto_Extra_Mes, igual que las compras salen de Compra: los

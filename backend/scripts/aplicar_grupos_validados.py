@@ -182,7 +182,7 @@ SQL_SIN_GRUPO = '''
       AND m."Id_Movimiento" NOT IN (
             SELECT "Id_Movimiento" FROM "Compra" WHERE "Id_Movimiento" IS NOT NULL)
       AND m."Id_Movimiento" NOT IN (
-            SELECT "Id_Movimiento" FROM "Pago_Trabajador" WHERE "Id_Movimiento" IS NOT NULL)
+            SELECT "Id_Movimiento" FROM "Pago_Trabajador_Movimiento")
       AND m."Id_Movimiento" NOT IN (
             SELECT "Id_Movimiento" FROM "Gasto_Extra_Mes" WHERE "Id_Movimiento" IS NOT NULL)'''
 

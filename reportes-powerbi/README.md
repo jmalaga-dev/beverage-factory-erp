@@ -1075,7 +1075,7 @@ Gastos; acá se agregan por grupo y por tiempo para ver dónde se va la plata.
 Un gasto es un `Movimiento` con `Tipo_Movimiento = 'SALIDA'` **que no es una
 compra, ni un pago a trabajador, ni un servicio**. Las tres también son SALIDA,
 pero cada una tiene su propia tabla y se identifica por su **vínculo**
-(`Compra[Id_Movimiento]`, `Pago_Trabajador[Id_Movimiento]`,
+(`Compra[Id_Movimiento]`, `Pago_Trabajador_Movimiento[Id_Movimiento]`,
 `Gasto_Extra_Mes[Id_Movimiento]`), no adivinando por texto — es el mismo criterio
 "categorizar sin adivinar" que usa el balance de la app (DECISIONES_DISENO 4,
 mejora 4.1). "Gasto" es el **residuo**: lo que sale y no es ninguna de las otras
@@ -1100,7 +1100,7 @@ aporte que lo financió se ve por separado en el Dashboard 5 (ingreso externo).
 
 ## Tablas a cargar
 
-`Movimiento`, `Grupo_Movimiento`, `Compra`, `Pago_Trabajador` y `Gasto_Extra_Mes`
+`Movimiento`, `Grupo_Movimiento`, `Compra`, `Pago_Trabajador_Movimiento` y `Gasto_Extra_Mes`
 (estas tres últimas solo para excluir sus movimientos), más la tabla `Calendario`
 ya armada para los dashboards 2 a 5 (reusarla, no crear otra). Si querés además
 el gráfico de servicios del final, cargá también `Gasto_Extra`.
@@ -1113,7 +1113,7 @@ Calendario[Fecha]               (1)       → Movimiento[Fecha_Movimiento]      
 ```
 
 La relación `Calendario → Movimiento` ya existe si armaste el Dashboard 5. Las de
-`Compra` / `Pago_Trabajador` / `Gasto_Extra_Mes` a `Movimiento` por
+`Compra` / `Pago_Trabajador_Movimiento` / `Gasto_Extra_Mes` a `Movimiento` por
 `Id_Movimiento` **no hacen falta** como relación del modelo (la exclusión de
 abajo usa `VALUES`, no el filtro que viaja por relación); si Power BI las detecta
 solas, dejalas en *inactivas* para que no cambien el sentido de los filtros.
@@ -1126,11 +1126,13 @@ Modelado → **Nueva columna**, sobre `Movimiento`:
 Es_Gasto =
 'Movimiento'[Tipo_Movimiento] = "SALIDA"
     && NOT ( 'Movimiento'[Id_Movimiento] IN VALUES ( 'Compra'[Id_Movimiento] ) )
-    && NOT ( 'Movimiento'[Id_Movimiento] IN VALUES ( 'Pago_Trabajador'[Id_Movimiento] ) )
+    && NOT ( 'Movimiento'[Id_Movimiento] IN VALUES ( 'Pago_Trabajador_Movimiento'[Id_Movimiento] ) )
     && NOT ( 'Movimiento'[Id_Movimiento] IN VALUES ( 'Gasto_Extra_Mes'[Id_Movimiento] ) )
 ```
 
-Las compras, los pagos y los servicios tienen su `Id_Movimiento` en esas tablas;
+Las compras, los pagos y los servicios tienen su `Id_Movimiento` en esas tablas
+(los pagos, en la tabla puente `Pago_Trabajador_Movimiento` desde la migración
+033: un pago partido entre Fábrica y Casa tiene dos movimientos);
 los gastos no (su vínculo no existe), así que quedan afuera de las exclusiones y
 sí se suman.
 
@@ -1255,7 +1257,7 @@ FROM "Movimiento" m
 LEFT JOIN "Grupo_Movimiento" g ON g."Id_Grupo_Movimiento" = m."Id_Grupo_Movimiento"
 WHERE m."Tipo_Movimiento" = 'SALIDA'
   AND m."Id_Movimiento" NOT IN (SELECT "Id_Movimiento" FROM "Compra" WHERE "Id_Movimiento" IS NOT NULL)
-  AND m."Id_Movimiento" NOT IN (SELECT "Id_Movimiento" FROM "Pago_Trabajador" WHERE "Id_Movimiento" IS NOT NULL)
+  AND m."Id_Movimiento" NOT IN (SELECT "Id_Movimiento" FROM "Pago_Trabajador_Movimiento")
   AND m."Id_Movimiento" NOT IN (SELECT "Id_Movimiento" FROM "Gasto_Extra_Mes" WHERE "Id_Movimiento" IS NOT NULL)
 GROUP BY 1, 2, 3
 ORDER BY 1, 2, gastos DESC;
@@ -1274,7 +1276,7 @@ SELECT to_char(m."Fecha_Movimiento",'YYYY') AS anio, COUNT(*)
 FROM "Movimiento" m
 WHERE m."Tipo_Movimiento" = 'SALIDA' AND m."Id_Grupo_Movimiento" IS NULL
   AND m."Id_Movimiento" NOT IN (SELECT "Id_Movimiento" FROM "Compra" WHERE "Id_Movimiento" IS NOT NULL)
-  AND m."Id_Movimiento" NOT IN (SELECT "Id_Movimiento" FROM "Pago_Trabajador" WHERE "Id_Movimiento" IS NOT NULL)
+  AND m."Id_Movimiento" NOT IN (SELECT "Id_Movimiento" FROM "Pago_Trabajador_Movimiento")
   AND m."Id_Movimiento" NOT IN (SELECT "Id_Movimiento" FROM "Gasto_Extra_Mes" WHERE "Id_Movimiento" IS NOT NULL)
 GROUP BY 1;
 ```

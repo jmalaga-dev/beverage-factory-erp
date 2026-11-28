@@ -330,12 +330,22 @@ class Pago_Trabajador(Base):
     Fecha_Pago_Trabajador = Column(Date, nullable=False)
     Monto_Sugerido_Pago = Column(Dinero)
     Monto_Real_Pago = Column(Dinero, nullable=False)
-    Id_Movimiento = Column(Integer, ForeignKey("Movimiento.Id_Movimiento"), nullable=True)
 
     trabajador = relationship("Trabajador")
-    movimiento = relationship("Movimiento")
+    # Las SALIDA con que se pago (migracion 033): una si salio de una sola
+    # cuenta, dos si se partio entre Fabrica y Casa, ninguna si es migrado.
+    movimientos = relationship("Movimiento", secondary="Pago_Trabajador_Movimiento", viewonly=True)
     # Las jornadas que cubre este pago (la relacion inversa)
     jornadas = relationship("Registro_Trabajador", back_populates="pago")
+
+
+class Pago_Trabajador_Movimiento(Base):
+    """Puente pago -> movimientos (migracion 033). El Id_Movimiento es la
+    llave: un movimiento pertenece a lo sumo a un pago."""
+    __tablename__ = "Pago_Trabajador_Movimiento"
+
+    Id_Movimiento = Column(Integer, ForeignKey("Movimiento.Id_Movimiento"), primary_key=True)
+    Id_Pago_Trabajador = Column(Integer, ForeignKey("Pago_Trabajador.Id_Pago_Trabajador"), nullable=False)
 
 
 # =========================================================

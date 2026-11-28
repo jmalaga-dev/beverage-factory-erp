@@ -10,7 +10,8 @@ from sqlalchemy.orm import Session
 
 from app.dependencias import get_sesion
 from app.servicios.pagos import (
-    calcular_pago_sugerido, listar_trabajadores_con_deuda, registrar_pago_semanal,
+    calcular_pago_sugerido, listar_trabajadores_con_deuda, previsualizar_pago,
+    registrar_pago_semanal,
 )
 from app.decimales import DineroEntrada
 
@@ -42,14 +43,35 @@ def ver_pago_sugerido(id_trabajador: int, sesion: Session = Depends(get_sesion))
 
 class PagoEntrada(BaseModel):
     id_trabajador: int
-    id_cuenta: int
+    # None = repartir por prioridad Fabrica -> Casa (2C); un Id = todo de esa cuenta.
+    id_cuenta: int | None = None
     monto_real: DineroEntrada
     fecha: date | None = None
 
 
+class PagoPreviewEntrada(BaseModel):
+    monto_real: DineroEntrada
+
+
+@router.post("/pagos/preview")
+def previsualizar_pago_ruta(datos: PagoPreviewEntrada, sesion: Session = Depends(get_sesion)):
+    """Calcula, sin registrar nada, de qué cuenta(s) saldría el pago por
+    prioridad (Fábrica primero, el resto de Casa)."""
+    try:
+        previa = previsualizar_pago(sesion, datos.monto_real)
+        return {
+            "tramos": [{**t, "monto": float(t["monto"])} for t in previa["tramos"]],
+            "saldo_fabrica": float(previa["saldo_fabrica"]),
+            "saldo_casa": float(previa["saldo_casa"]),
+        }
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+
 @router.post("/pagos")
 def crear_pago(datos: PagoEntrada, sesion: Session = Depends(get_sesion)):
-    """Registra el pago semanal a un trabajador."""
+    """Registra el pago semanal a un trabajador. Sin cuenta, sale por
+    prioridad (un movimiento por cuenta usada); con cuenta, todo de ella."""
     try:
         pago = registrar_pago_semanal(
             sesion,
@@ -63,6 +85,10 @@ def crear_pago(datos: PagoEntrada, sesion: Session = Depends(get_sesion)):
             "id_pago": pago.Id_Pago_Trabajador,
             "sugerido": float(pago.Monto_Sugerido_Pago),
             "real": float(pago.Monto_Real_Pago),
+            "cuentas": [
+                {"nombre": m.cuenta_origen.Nombre_Cuenta, "monto": float(m.Monto_Movimiento)}
+                for m in pago.movimientos
+            ],
         }
     except ValueError as e:
         raise HTTPException(status_code=400, detail=str(e))
