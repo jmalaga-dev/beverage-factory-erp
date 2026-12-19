@@ -6,7 +6,7 @@ REM Doble clic aca para mostrar el sistema a un cliente o en una entrevista
 REM SIN exponer ningun dato del negocio real. Usa una base aparte
 REM (fabrica_V2_demo) con datos inventados, que se resetea en cada apertura.
 REM
-REM Corre en el puerto 8011, distinto del 8010 del lanzador real: los dos
+REM Corre en el puerto 8011, distinto del 8016 del lanzador real: los dos
 REM pueden estar abiertos a la vez sin pisarse.
 REM
 REM Para tenerlo a mano: clic derecho sobre este archivo > "Enviar a" >

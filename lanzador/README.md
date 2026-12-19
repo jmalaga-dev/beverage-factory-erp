@@ -6,7 +6,7 @@ Hay **tres**, y pueden estar abiertos a la vez:
 
 | Doble clic en | Qué levanta | Puerto | Datos | Acceso |
 |---|---|---|---|---|
-| `Fabrica V2.bat` | la app de trabajo | 8010 | la base **real** | solo esta PC |
+| `Fabrica V2.bat` | la app de trabajo | 8016 | la base **real** | solo esta PC |
 | `Fabrica V2 (demo).bat` | para mostrar a terceros | 8011 | **ficticios**, se resetean en cada apertura | solo esta PC |
 | `Fabrica V2 (demo online).bat` | igual, con link para compartir | 8011 | **ficticios**, se resetean en cada apertura | **internet**, por un link temporal |
 
@@ -32,14 +32,14 @@ Son dos modos distintos y **conviven**:
 |---|---|---|
 | Cómo se arranca | dos terminales a mano | doble clic |
 | Procesos | uvicorn `--reload` + Vite | **uno solo** |
-| Puertos | 8000 (API) + 5173 (interfaz) | **8010** / **8011** (las dos cosas) |
+| Puertos | 8013 (API) + 8012 (interfaz) | **8016** / **8011** (las dos cosas) |
 | Interfaz | Vite, recarga en caliente | compilada (`dist/`) |
 | CORS | hace falta (dos orígenes) | no hace falta (uno solo) |
 | Node corriendo | sí | no |
 
-Los puertos son 8010 y 8011, no el 8000, **a propósito** — mismo criterio que
-los 8001/5433 del `docker-compose.yml`: el entorno de desarrollo ya ocupa el
-8000. Así se puede estar usando la app, mostrando el demo y programando al
+Los puertos son 8016 y 8011, no el 8013, **a propósito** — mismo criterio que
+los 8014/5435 del `docker-compose.yml`: el entorno de desarrollo ya ocupa el
+8013. Todos son del bloque 8010–8019 de la Fábrica (`proyecto.json`). Así se puede estar usando la app, mostrando el demo y programando al
 mismo tiempo, sin que uno mate al otro ni haya que adivinar cuál de los tres
 está respondiendo.
 
@@ -116,7 +116,7 @@ vez.
 ### Por qué la fecha no alcanza
 
 La fecha no dice **con qué URL de backend** se compiló. Un `npm run build` a
-mano —o el de Docker, que fija `localhost:8001`— deja un `dist` más nuevo que
+mano —o el de Docker, que fija `localhost:8014`— deja un `dist` más nuevo que
 las fuentes pero apuntando a otro puerto. El lanzador lo serviría tal cual: la
 app cargaría y **ninguna pantalla traería datos**.
 
@@ -150,7 +150,7 @@ huérfano), se mete **al propio lanzador**. La pertenencia al grupo se hereda,
 así que todo lo que se lance después ya nace adentro. Cero carrera.
 
 Como red de seguridad, al arrancar también se cierra lo que haya quedado
-escuchando en el 8010. Es un puerto exclusivo del lanzador, así que lo que
+escuchando en el 8016. Es un puerto exclusivo del lanzador, así que lo que
 esté ahí es de una corrida propia y nunca del entorno de desarrollo.
 
 ### El navegador queda afuera del grupo
@@ -253,7 +253,7 @@ una demo de minutos. Es una decisión consciente, válida porque:
 
 Si en cambio se quiere una URL **estable** (que no cambie cada vez) con
 control de **quién** entra por email, hace falta un dominio propio +
-Cloudflare Access —eso es para la app real (8010), documentado en
+Cloudflare Access —eso es para la app real (8016), documentado en
 `DECISIONES_DISENO.md` §7 y la mejora 8.7 de `MEJORAS_FUTURAS.md`.
 
 ## Limitaciones

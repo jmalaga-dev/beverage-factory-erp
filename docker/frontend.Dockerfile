@@ -17,7 +17,7 @@ COPY frontend/ ./
 # La URL del backend se resuelve AL COMPILAR (Vite la reemplaza en el codigo,
 # no la lee en tiempo de ejecucion). Por eso viene como argumento de
 # construccion: si se cambia, hay que reconstruir la imagen.
-ARG VITE_API_URL=http://localhost:8000
+ARG VITE_API_URL=http://localhost:8014
 ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 

@@ -234,7 +234,7 @@ function Iniciar-Fabrica {
     $compilado = if (Test-Path $indice) { (Get-Item $indice).LastWriteTimeUtc } else { [datetime]::MinValue }
 
     # La fecha sola no alcanza: no dice CON QUE URL de backend se compilo. Un
-    # `npm run build` a mano (o el de Docker, que fija localhost:8001) deja
+    # `npm run build` a mano (o el de Docker, que fija localhost:8014) deja
     # un dist mas nuevo que las fuentes pero apuntando a otro puerto, y el
     # lanzador lo serviria tal cual: la app cargaria y ninguna pantalla
     # traeria datos. Por eso el lanzador deja una marca al compilar. Si la

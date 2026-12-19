@@ -5,25 +5,25 @@
       "name": "frontend",
       "runtimeExecutable": "npm",
       "runtimeArgs": ["run", "dev", "--prefix", "frontend"],
-      "port": 5173
+      "port": 8012
     },
     {
       "name": "backend",
       "runtimeExecutable": "uvicorn",
-      "runtimeArgs": ["app.main:app", "--reload", "--port", "8000", "--app-dir", "backend"],
-      "port": 8000
+      "runtimeArgs": ["app.main:app", "--reload", "--port", "8013", "--app-dir", "backend"],
+      "port": 8013
     },
     {
       "name": "backend-pruebas",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", "set DB_NAME=fabrica_V2_pruebas&& set CORS_ORIGINS=http://localhost:5183&& cd backend&& python -m uvicorn app.main:app --port 8030"],
-      "port": 8030
+      "runtimeArgs": ["/c", "set DB_NAME=fabrica_V2_pruebas&& set CORS_ORIGINS=http://localhost:8018&& cd backend&& python -m uvicorn app.main:app --port 8017"],
+      "port": 8017
     },
     {
       "name": "frontend-pruebas",
       "runtimeExecutable": "cmd",
-      "runtimeArgs": ["/c", "set VITE_API_URL=http://127.0.0.1:8030&& cd frontend&& npx vite --port 5183 --strictPort"],
-      "port": 5183
+      "runtimeArgs": ["/c", "set VITE_API_URL=http://127.0.0.1:8017&& cd frontend&& npx vite --port 8018 --strictPort"],
+      "port": 8018
     }
   ]
 }

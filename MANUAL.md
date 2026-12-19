@@ -259,8 +259,8 @@ Esta sección es el atajo para responder preguntas sin releer el proyecto.
   `AvisoPrecio` (`useRangosPrecio` + aviso de precio fuera de rango, 5.2).
 - **Reglas de negocio documentadas:** `DECISIONES_DISENO.md`. Historial de
   mejoras y bugs, con su porqué: `MEJORAS_FUTURAS.md` (numeradas, p. ej. 10.34).
-- **Correr:** backend `cd backend && python -m uvicorn app.main:app --reload`
-  (:8000); frontend `cd frontend && npm run dev` (:5173). Demo: `docker compose up --build` (:8080).
+- **Correr:** backend `cd backend && python -m uvicorn app.main:app --reload --port 8013`
+  (:8013); frontend `cd frontend && npm run dev` (:8012). Demo: `docker compose up --build` (:8015).
 - **Probar escrituras:** nunca contra `fabrica_V2`. Restaurar un dump en
   `fabrica_V2_pruebas` y levantar otro uvicorn con `DB_NAME=fabrica_V2_pruebas`
   en otro puerto. Herramientas de PostgreSQL en `C:\Program Files\PostgreSQL\18\bin\`.

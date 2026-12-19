@@ -52,7 +52,7 @@ app = FastAPI(
 # dos de desarrollo de siempre: el entorno local no cambia.
 CORS_ORIGINS = [
     o.strip() for o in os.getenv(
-        "CORS_ORIGINS", "http://localhost:5173,http://127.0.0.1:5173"
+        "CORS_ORIGINS", "http://localhost:8012,http://127.0.0.1:8012"
     ).split(",") if o.strip()
 ]
 

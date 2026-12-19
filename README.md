@@ -23,7 +23,7 @@ y corriendo:
 docker compose up --build
 ```
 
-Luego abrir **http://localhost:8080**. La app arranca ya con datos de ejemplo
+Luego abrir **http://localhost:8015**. La app arranca ya con datos de ejemplo
 (productos, clientes, proveedores, compras, producción y una venta) para que las
 pantallas se vean con contenido. Para apagar y borrar todo: `docker compose down -v`.
 
@@ -157,7 +157,7 @@ El modelo editable está en [`fabrica_v2_modelo.dbml`](fabrica_v2_modelo.dbml)
 Para *usar* el sistema, no para desarrollarlo: doble clic en **`Fabrica V2.bat`**.
 Verifica que PostgreSQL esté arriba, recompila la interfaz solo si hay cambios,
 levanta **un único proceso** que sirve la API y la interfaz en el mismo puerto
-(`http://127.0.0.1:8010`) y abre el navegador. Al cerrar la ventana se apaga el
+(`http://127.0.0.1:8016`) y abre el navegador. Al cerrar la ventana se apaga el
 servidor: queda dentro de un *Job Object* de Windows con `KILL_ON_JOB_CLOSE`,
 así que el sistema operativo lo termina aunque se cierre con la X.
 
@@ -185,12 +185,12 @@ Requiere PostgreSQL 16+, Python 3.12+ y Node 18+.
 psql -d fabrica_v2 -f fabrica_v2_postgres.sql
 
 # Backend
-uvicorn app.main:app --reload --port 8000 --app-dir backend
-# Documentación interactiva de la API en http://localhost:8000/docs
+uvicorn app.main:app --reload --port 8013 --app-dir backend
+# Documentación interactiva de la API en http://localhost:8013/docs
 
 # Frontend
 npm --prefix frontend install
-npm --prefix frontend run dev        # http://localhost:5173
+npm --prefix frontend run dev        # http://localhost:8012
 ```
 
 La configuración por entorno (cadena de conexión, orígenes CORS, modo de datos)

@@ -1,4 +1,4 @@
-# =============================================================================
+﻿# =============================================================================
 # Lanzador de DEMO de Fabrica V2 — datos FICTICIOS, base aparte.
 #
 # Para mostrar el sistema a un cliente o en una entrevista sin exponer un
@@ -6,7 +6,7 @@
 # "Fabrica V2 (demo).bat" de la raiz.
 #
 # Diferencias con el lanzador real (lanzador\iniciar.ps1):
-#   - Puerto 8011 (el real usa 8010), asi los dos pueden estar abiertos a la
+#   - Puerto 8011 (el real usa 8016), asi los dos pueden estar abiertos a la
 #     vez sin pisarse: la app real corriendo para uso propio y el demo al
 #     lado para mostrar.
 #   - Base fabrica_V2_demo, con datos inventados (docker\seed_demo.sql).

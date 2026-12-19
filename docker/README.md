@@ -29,7 +29,7 @@ corriendo.
 docker compose up --build
 ```
 
-Después abrir **http://localhost:8080**.
+Después abrir **http://localhost:8015**.
 
 Los datos son **inventados** (`docker/seed_demo.sql`): productos, clientes y
 proveedores de fantasía, con algunas compras, una producción intermedia, una
@@ -71,7 +71,7 @@ desde cero.
 docker compose -f docker-compose.yml -f docker-compose.vacio.yml up --build
 ```
 
-Después abrir **http://localhost:8080**: la app carga, todas las pantallas
+Después abrir **http://localhost:8015**: la app carga, todas las pantallas
 responden, y todo aparece vacío (0 clientes, 0 productos) porque no hay ni un
 dato cargado todavía.
 
@@ -120,12 +120,14 @@ vuelva a correr la carga: `docker compose down -v`.
 
 | Servicio   | Puerto en tu máquina | Qué es                                      |
 |------------|----------------------|---------------------------------------------|
-| `frontend` | 8080                 | React compilado, servido por nginx           |
-| `backend`  | 8001                 | API FastAPI (documentación en `/docs`)       |
-| `db`       | 5433                 | PostgreSQL 18                                |
+| `frontend` | 8015                 | React compilado, servido por nginx           |
+| `backend`  | 8014                 | API FastAPI (documentación en `/docs`)       |
+| `db`       | 5435                 | PostgreSQL 18                                |
 
-Los puertos **8001** y **5433** están corridos a propósito: el entorno de
-desarrollo local ya ocupa el 8000 (uvicorn) y el 5432 (PostgreSQL instalado).
+Los puertos **8014** y **5435** están corridos a propósito: el entorno de
+desarrollo local ya ocupa el 8013 (uvicorn) y el 5432 (PostgreSQL instalado).
+Todos salen del bloque 8010–8019 de la Fábrica (`proyecto.json`) y su
+Postgres de Docker en el 5435, para no chocar con otros proyectos de la PC.
 Así se pueden tener los dos prendidos a la vez sin que choquen.
 
 ## Power BI
@@ -135,7 +137,7 @@ en un contenedor** (no tiene versión Linux ni licencia para eso). Lo que sí
 funciona es conectarlo desde la máquina al PostgreSQL del contenedor, igual
 que hoy se conecta a la base local:
 
-- Servidor: `localhost:5433`
+- Servidor: `localhost:5435`
 - Base: `fabrica`
 - Usuario: `powerbi_lectura` — contraseña: la de `POWERBI_PASSWORD` en
   `docker-compose.yml`
@@ -150,11 +152,11 @@ armado de cada visual están en `reportes-powerbi/README.md`.
   `VITE_API_URL` dentro del código en el momento del build; no se lee en
   tiempo de ejecución. Por eso va como `args` del build en el compose y, si se
   cambia, hay que reconstruir la imagen (`--build`).
-- **Es `localhost:8000` y no `http://backend:8000`.** Esa URL la usa el
+- **Es `localhost:8014` y no `http://backend:8000`.** Esa URL la usa el
   *navegador*, que corre fuera de la red de Docker y no sabría resolver el
   nombre `backend`.
 - **CORS se configura por variable de entorno.** El frontend se sirve desde el
-  puerto 8080, que no es el 5173 de desarrollo; sin agregar ese origen, el
+  puerto 8015, que no es el 8012 de desarrollo; sin agregar ese origen, el
   navegador bloquearía todas las llamadas.
 - **La base se inicializa una sola vez**, cuando su volumen está vacío. Los
   datos que cargue quien lo prueba sobreviven a un `docker compose restart`.

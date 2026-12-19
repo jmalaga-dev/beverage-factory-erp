@@ -1,4 +1,4 @@
-# =============================================================================
+﻿# =============================================================================
 # Resetea la base de datos del lanzador de demo (fabrica_V2_demo).
 #
 # Se ejecuta SIEMPRE que se abre "Fabrica V2 (demo).bat", antes de levantar
