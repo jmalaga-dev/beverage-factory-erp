@@ -126,7 +126,7 @@ vuelva a correr la carga: `docker compose down -v`.
 
 Los puertos **8014** y **5435** están corridos a propósito: el entorno de
 desarrollo local ya ocupa el 8013 (uvicorn) y el 5432 (PostgreSQL instalado).
-Todos salen del bloque 8010–8019 de la Fábrica (`proyecto.json`) y su
+Todos salen del bloque 8010–8019 de la Fábrica y su
 Postgres de Docker en el 5435, para no chocar con otros proyectos de la PC.
 Así se pueden tener los dos prendidos a la vez sin que choquen.
 

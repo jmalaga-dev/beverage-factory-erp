@@ -70,7 +70,7 @@ services:
       # 8014 y no 8013 a proposito: el entorno de desarrollo local usa el
       # 8013, y si chocan el contenedor no arranca. Con este puerto se pueden
       # tener los dos prendidos a la vez. Todos salen del bloque 8010-8019 de
-      # la Fabrica (proyecto.json); el 8000 interno del contenedor no cambia.
+      # la Fabrica; el 8000 interno del contenedor no cambia.
       - "8014:8000"
     depends_on:
       db:

@@ -39,7 +39,7 @@ Son dos modos distintos y **conviven**:
 
 Los puertos son 8016 y 8011, no el 8013, **a propósito** — mismo criterio que
 los 8014/5435 del `docker-compose.yml`: el entorno de desarrollo ya ocupa el
-8013. Todos son del bloque 8010–8019 de la Fábrica (`proyecto.json`). Así se puede estar usando la app, mostrando el demo y programando al
+8013. Todos son del bloque 8010–8019 de la Fábrica. Así se puede estar usando la app, mostrando el demo y programando al
 mismo tiempo, sin que uno mate al otro ni haya que adivinar cuál de los tres
 está respondiendo.
 
